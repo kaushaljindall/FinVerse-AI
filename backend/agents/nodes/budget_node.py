@@ -7,7 +7,7 @@ Responsibilities:
   1. Load the user's financial profile from JSON storage.
   2. Extract a purchase amount from the query (regex + LLM fallback).
   3. Calculate real affordability metrics.
-  4. Return structured budget_status dict.
+  4. Return structured budget dict.
 
 No dummy logic — all numbers come from real user data.
 """
@@ -294,7 +294,7 @@ async def run_budget_node(state: AgentState, emitter: StreamEmitter) -> AgentSta
 
         return {
             **state,
-            "budget_status": budget_status,
+            "budget": budget_status,
             "steps_taken": steps_taken,
             "agent_errors": agent_errors,
         }
@@ -309,7 +309,7 @@ async def run_budget_node(state: AgentState, emitter: StreamEmitter) -> AgentSta
         )
         return {
             **state,
-            "budget_status": {
+            "budget": {
                 "can_afford": False,
                 "recommendation": "UNKNOWN",
                 "recommendation_reason": f"Budget analysis failed: {error_msg}",

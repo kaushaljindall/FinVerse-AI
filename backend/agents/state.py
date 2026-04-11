@@ -38,13 +38,13 @@ class AgentState(TypedDict, total=False):
     processed_data: Optional[Any] # structured JSON from LLM analysis
 
     # ── Budget Agent output ────────────────────────────────────────────────
-    budget_status: dict[str, Any] # {can_afford, remaining_balance, ...}
+    budget: dict[str, Any]        # {can_afford, remaining_balance, ...}
 
     # ── Fraud Detection Agent output ───────────────────────────────────────
-    fraud_score: dict[str, Any]   # {risk_level, score, flags, reason}
+    fraud: dict[str, Any]         # {risk_level, score, flags, reason}
 
     # ── Explanation Agent output ───────────────────────────────────────────
-    final_decision: dict[str, Any]  # merged structured output per spec
+    decision: dict[str, Any]      # merged structured output per spec
 
     # ── Output ─────────────────────────────────────────────────────────────
     final_answer: Optional[str]

@@ -285,10 +285,10 @@ export function StructuredResult({ data }) {
   if (!data) return null
 
   const {
-    product_options = [],
+    options = [],
     best_choice,
-    budget_status,
-    fraud_risk,
+    budget,
+    fraud,
     explanation,
     data_quality,
     // Legacy fields from Phase 1 (still work)
@@ -300,7 +300,7 @@ export function StructuredResult({ data }) {
   } = data
 
   // Normalise: prefer Phase 2 fields, fall back to Phase 1
-  const productList = product_options.length > 0 ? product_options : (products ?? [])
+  const productList = options.length > 0 ? options : (products ?? [])
   const summaryText = explanation || reason
 
   return (
@@ -315,14 +315,14 @@ export function StructuredResult({ data }) {
           📊 FinVerse Analysis
         </span>
         {sentiment && <SentimentBadge value={sentiment} />}
-        {(fraud_risk?.risk_level) && (
+        {(fraud?.risk_level) && (
           <span style={{ fontSize: '.72rem', color: 'var(--color-text-muted)' }}>
             Fraud: <span style={{
-              color: fraud_risk.risk_level === 'low' ? '#34d399'
-                : fraud_risk.risk_level === 'high' ? '#f87171' : '#fbbf24',
+              color: fraud.risk_level === 'low' ? '#34d399'
+                : fraud.risk_level === 'high' ? '#f87171' : '#fbbf24',
               fontWeight: 600,
             }}>
-              {fraud_risk.risk_level?.toUpperCase()}
+              {fraud.risk_level?.toUpperCase()}
             </span>
           </span>
         )}
@@ -347,14 +347,14 @@ export function StructuredResult({ data }) {
       )}
 
       {/* ── Budget + Fraud side by side ────────────────────────────────── */}
-      {(budget_status || fraud_risk) && (
+      {(budget || fraud) && (
         <div style={{
           display: 'grid',
-          gridTemplateColumns: budget_status && fraud_risk ? '1fr 1fr' : '1fr',
+          gridTemplateColumns: budget && fraud ? '1fr 1fr' : '1fr',
           gap: '.75rem',
         }}>
-          {budget_status && <BudgetPanel budget={budget_status} />}
-          {fraud_risk && <FraudPanel fraud={fraud_risk} />}
+          {budget && <BudgetPanel budget={budget} />}
+          {fraud && <FraudPanel fraud={fraud} />}
         </div>
       )}
 

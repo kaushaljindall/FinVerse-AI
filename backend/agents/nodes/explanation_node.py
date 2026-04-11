@@ -43,7 +43,7 @@ Rules:
 
 Output schema (strictly follow this):
 {
-  "product_options": [
+  "options": [
     {
       "name": "<product/investment name>",
       "price": "<price string or N/A>",
@@ -52,23 +52,15 @@ Output schema (strictly follow this):
     }
   ],
   "best_choice": "<top recommendation or key finding in one sentence>",
-  "budget_status": {
+  "budget": {
     "can_afford": <true|false>,
-    "remaining_balance": <number in INR>,
-    "recommendation": "<SAFE|CAUTION|NOT RECOMMENDED>",
-    "recommendation_reason": "<one sentence>"
+    "remaining_balance": <number in INR>
   },
-  "fraud_risk": {
+  "fraud": {
     "risk_level": "<low|medium|high|unknown>",
-    "risk_score": <0-100>,
     "reason": "<one to two sentences>"
   },
-  "explanation": "<2-4 sentence combined narrative for the user>",
-  "data_quality": {
-    "agents_succeeded": [<list of agent names that returned data>],
-    "agents_failed": [<list of agent names that failed>],
-    "confidence": <0.0 to 1.0>
-  }
+  "explanation": "<2-4 sentence combined narrative for the user>"
 }
 """
 
@@ -90,25 +82,25 @@ def _build_context(state: AgentState) -> str:
         sections.append("[SEARCH AGENT OUTPUT]\nNot available or failed.")
 
     # Budget status
-    budget_status = state.get("budget_status")
-    if budget_status and "error" not in budget_status:
+    budget = state.get("budget")
+    if budget and "error" not in budget:
         sections.append(
             "[BUDGET AGENT OUTPUT]\n"
-            + json.dumps(budget_status, indent=2, default=str)
+            + json.dumps(budget, indent=2, default=str)
         )
     else:
-        err = budget_status.get("error", "unknown") if budget_status else "not run"
+        err = budget.get("error", "unknown") if budget else "not run"
         sections.append(f"[BUDGET AGENT OUTPUT]\nFailed: {err}")
 
     # Fraud score
-    fraud_score = state.get("fraud_score")
-    if fraud_score and "error" not in fraud_score:
+    fraud = state.get("fraud")
+    if fraud and "error" not in fraud:
         sections.append(
             "[FRAUD AGENT OUTPUT]\n"
-            + json.dumps(fraud_score, indent=2, default=str)
+            + json.dumps(fraud, indent=2, default=str)
         )
     else:
-        err = fraud_score.get("error", "unknown") if fraud_score else "not run"
+        err = fraud.get("error", "unknown") if fraud else "not run"
         sections.append(f"[FRAUD AGENT OUTPUT]\nFailed: {err}")
 
     # Agent errors
@@ -133,13 +125,13 @@ def _identify_agent_status(state: AgentState) -> tuple[list[str], list[str]]:
     else:
         failed.append("search")
 
-    bs = state.get("budget_status", {})
+    bs = state.get("budget", {})
     if bs and "error" not in bs:
         succeeded.append("budget")
     else:
         failed.append("budget")
 
-    fs = state.get("fraud_score", {})
+    fs = state.get("fraud", {})
     if fs and "error" not in fs:
         succeeded.append("fraud")
     else:
@@ -151,24 +143,21 @@ def _identify_agent_status(state: AgentState) -> tuple[list[str], list[str]]:
 # ── Fallback final_decision (when LLM call fails) ──────────────────────────
 
 def _fallback_decision(state: AgentState, succeeded: list[str], failed: list[str]) -> dict[str, Any]:
-    """Assemble a best-effort final_decision from raw state without LLM."""
+    """Assemble a best-effort decision from raw state without LLM."""
     processed = state.get("processed_data") or {}
-    budget = state.get("budget_status") or {}
-    fraud = state.get("fraud_score") or {}
+    budget = state.get("budget") or {}
+    fraud = state.get("fraud") or {}
 
     products = processed.get("products", [])
     return {
-        "product_options": products,
+        "options": products,
         "best_choice": processed.get("best_choice", "Insufficient data — see individual agent results."),
-        "budget_status": {
+        "budget": {
             "can_afford": budget.get("can_afford", False),
             "remaining_balance": budget.get("remaining_balance", 0),
-            "recommendation": budget.get("recommendation", "UNKNOWN"),
-            "recommendation_reason": budget.get("recommendation_reason", "Budget data unavailable."),
         },
-        "fraud_risk": {
+        "fraud": {
             "risk_level": fraud.get("risk_level", "unknown"),
-            "risk_score": fraud.get("risk_score", -1),
             "reason": fraud.get("reason", "Fraud data unavailable."),
         },
         "explanation": (
@@ -176,12 +165,7 @@ def _fallback_decision(state: AgentState, succeeded: list[str], failed: list[str
             f"Agents succeeded: {', '.join(succeeded) or 'none'}. "
             f"Agents failed: {', '.join(failed) or 'none'}. "
             "Please review individual agent outputs above."
-        ),
-        "data_quality": {
-            "agents_succeeded": succeeded,
-            "agents_failed": failed,
-            "confidence": round(len(succeeded) / 3, 2),
-        },
+        )
     }
 
 
@@ -227,7 +211,7 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
         },
     ]
 
-    final_decision: dict[str, Any] = {}
+    decision: dict[str, Any] = {}
 
     try:
         llm_result = await llm_router.complete(
@@ -239,33 +223,22 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
 
         # Merge with real budget/fraud data (LLM might hallucinate numbers)
         # Always trust agent numbers over LLM-generated numbers
-        budget = state.get("budget_status", {})
-        fraud = state.get("fraud_score", {})
+        budget = state.get("budget", {})
+        fraud = state.get("fraud", {})
         processed = state.get("processed_data", {})
 
-        final_decision = {
-            "product_options": raw.get("product_options") or processed.get("products", []),
+        decision = {
+            "options": raw.get("options") or processed.get("products", []),
             "best_choice": raw.get("best_choice") or processed.get("best_choice", ""),
-            "budget_status": {
-                "can_afford": budget.get("can_afford", raw.get("budget_status", {}).get("can_afford", False)),
-                "remaining_balance": budget.get("remaining_balance", raw.get("budget_status", {}).get("remaining_balance", 0)),
-                "recommendation": budget.get("recommendation", "UNKNOWN"),
-                "recommendation_reason": budget.get("recommendation_reason", ""),
+            "budget": {
+                "can_afford": budget.get("can_afford", raw.get("budget", {}).get("can_afford", False)),
+                "remaining_balance": budget.get("remaining_balance", raw.get("budget", {}).get("remaining_balance", 0))
             },
-            "fraud_risk": {
-                "risk_level": fraud.get("risk_level", raw.get("fraud_risk", {}).get("risk_level", "unknown")),
-                "risk_score": fraud.get("risk_score", raw.get("fraud_risk", {}).get("risk_score", -1)),
-                "reason": fraud.get("reason", raw.get("fraud_risk", {}).get("reason", "")),
-                "flags": fraud.get("flags", []),
+            "fraud": {
+                "risk_level": fraud.get("risk_level", raw.get("fraud", {}).get("risk_level", "unknown")),
+                "reason": fraud.get("reason", raw.get("fraud", {}).get("reason", ""))
             },
             "explanation": raw.get("explanation", ""),
-            "data_quality": {
-                "agents_succeeded": succeeded,
-                "agents_failed": failed,
-                "confidence": round(len(succeeded) / 3, 2),
-                "llm_provider": llm_result.provider.value,
-                "llm_model": llm_result.model,
-            },
         }
 
         logger.info(
@@ -280,18 +253,18 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
             f"Explanation LLM failed ({exc}) — assembling from raw agent data.",
             step=STEP_EXPLANATION,
         )
-        final_decision = _fallback_decision(state, succeeded, failed)
+        decision = _fallback_decision(state, succeeded, failed)
 
     # ── Emit final result event ─────────────────────────────────────────────
-    can_afford = final_decision.get("budget_status", {}).get("can_afford", False)
-    risk_level = final_decision.get("fraud_risk", {}).get("risk_level", "unknown")
-    best = final_decision.get("best_choice", "")
+    can_afford = decision.get("budget", {}).get("can_afford", False)
+    risk_level = decision.get("fraud", {}).get("risk_level", "unknown")
+    best = decision.get("best_choice", "")
 
     await emitter.result(
         f"✅ Decision ready | Budget: {'✅ SAFE' if can_afford else '❌ RISK'} | "
         f"Fraud: {risk_level.upper()} | Best choice: {best[:60] if best else 'N/A'}",
         step=STEP_FINAL,
-        data=final_decision,
+        data=decision,
     )
 
     steps_taken.append(STEP_EXPLANATION)
@@ -299,8 +272,8 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
 
     return {
         **state,
-        "final_decision": final_decision,
-        "final_answer": final_decision.get("explanation") or final_decision.get("best_choice"),
+        "decision": decision,
+        "final_answer": decision.get("explanation") or decision.get("best_choice"),
         "steps_taken": steps_taken,
         "agent_errors": agent_errors,
     }

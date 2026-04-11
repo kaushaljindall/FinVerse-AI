@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from fastapi import WebSocket
 
-from agents.orchestrator import run_agent
+from execution.runner import run_pipeline
 from agents.state import AgentState
 from core.config import settings
 from core.logger import get_logger
@@ -71,7 +71,7 @@ async def handle_query(
     final_state: AgentState = {}  # type: ignore[assignment]
 
     try:
-        final_state = await run_agent(
+        final_state = await run_pipeline(
             query=query,
             emitter=emitter,
             session_id=session_id,
@@ -79,13 +79,13 @@ async def handle_query(
         )
 
         # ── Assemble COMPLETE payload ───────────────────────────────────────
-        final_decision = final_state.get("final_decision") or {}
+        decision = final_state.get("decision") or {}
         steps = final_state.get("steps_taken", [])
         agent_errors = final_state.get("agent_errors", {})
 
         # Include partial data if some agents failed
-        budget_status = final_state.get("budget_status", {})
-        fraud_score = final_state.get("fraud_score", {})
+        budget = final_state.get("budget", {})
+        fraud = final_state.get("fraud", {})
 
         complete_data = {
             "session_id": session_id,
@@ -93,13 +93,13 @@ async def handle_query(
             "steps": steps,
             "answer": final_state.get("final_answer"),
             # Primary structured output (from Explanation Agent)
-            "structured_output": final_decision if final_decision else {
-                "product_options": (final_state.get("processed_data") or {}).get("products", []),
+            "structured_output": decision if decision else {
+                "options": (final_state.get("processed_data") or {}).get("products", []),
                 "best_choice": (final_state.get("processed_data") or {}).get("best_choice", ""),
-                "budget_status": budget_status,
-                "fraud_risk": {
-                    "risk_level": fraud_score.get("risk_level", "unknown"),
-                    "reason": fraud_score.get("reason", ""),
+                "budget": budget,
+                "fraud": {
+                    "risk_level": fraud.get("risk_level", "unknown"),
+                    "reason": fraud.get("reason", ""),
                 },
                 "explanation": final_state.get("final_answer", ""),
             },
@@ -128,9 +128,9 @@ async def handle_query(
             "query": query,
             "steps": final_state.get("steps_taken", []),
             "answer": final_state.get("final_answer"),
-            "final_decision": final_state.get("final_decision"),
-            "budget_status": final_state.get("budget_status"),
-            "fraud_score": final_state.get("fraud_score"),
+            "decision": final_state.get("decision"),
+            "budget": final_state.get("budget"),
+            "fraud": final_state.get("fraud"),
             "agent_errors": final_state.get("agent_errors", {}),
             "error": final_state.get("error"),
             "timestamp": datetime.now(timezone.utc).isoformat(),

@@ -40,7 +40,7 @@ from streaming.emitter import StreamEmitter
 logger = get_logger(__name__)
 
 # ── Per-agent timeout (seconds) ───────────────────────────────────────────
-AGENT_TIMEOUT = 15.0
+AGENT_TIMEOUT = 5.0
 
 # ── Orchestrator planning prompt ──────────────────────────────────────────
 _ORCHESTRATOR_SYSTEM = """\
@@ -143,26 +143,30 @@ async def _run_single_agent_safe(
 ) -> AgentState:
     """
     Run a single agent coroutine with timeout and error containment.
+    Retries exactly once on failure before emitting an error.
     Returns partial state update on failure — never raises.
     """
-    try:
-        return await asyncio.wait_for(coro(state, emitter), timeout=timeout)
-    except asyncio.TimeoutError:
-        msg = f"{name} agent timed out after {timeout}s"
+    for attempt in range(2):
+        try:
+            return await asyncio.wait_for(coro(state, emitter), timeout=timeout)
+        except asyncio.TimeoutError:
+            err_msg = f"Timeout after {timeout}s"
+        except Exception as exc:
+            err_msg = str(exc)
+
+        if attempt == 0:
+            logger.warning("[Orchestrator] %s agent failed attempt 1: %s. Retrying...", name, err_msg)
+            await asyncio.sleep(0.5)
+            continue
+        
+        msg = f"{name} agent failed after 2 attempts: {err_msg}"
         logger.error("[Orchestrator] %s", msg)
         await emitter.error(msg, step=name)
         return {
             **state,
-            "agent_errors": {**state.get("agent_errors", {}), name: f"Timeout after {timeout}s"},
+            "agent_errors": {**state.get("agent_errors", {}), name: err_msg},
         }
-    except Exception as exc:
-        msg = f"{name} agent failed: {exc}"
-        logger.exception("[Orchestrator] %s", msg)
-        await emitter.error(msg, step=name)
-        return {
-            **state,
-            "agent_errors": {**state.get("agent_errors", {}), name: str(exc)},
-        }
+    return state # Should not be reached
 
 
 def _deep_merge_states(base: AgentState, *updates: AgentState) -> AgentState:
@@ -170,7 +174,7 @@ def _deep_merge_states(base: AgentState, *updates: AgentState) -> AgentState:
     Merge multiple partial AgentState updates into one.
 
     Strategy:
-    - Each agent output key (search_results, budget_status, fraud_score,
+    - Each agent output key (search_results, budget, fraud,
       processed_data) takes the non-None value from the corresponding update.
     - steps_taken and logs are unioned.
     - agent_errors are merged (last-write wins per key).
@@ -183,7 +187,7 @@ def _deep_merge_states(base: AgentState, *updates: AgentState) -> AgentState:
 
     for update in updates:
         # Merge scalar agent outputs (non-None wins)
-        for key in ("processed_data", "search_results", "budget_status", "fraud_score"):
+        for key in ("processed_data", "search_results", "budget", "fraud"):
             val = update.get(key)
             if val is not None and val != {} and val != []:
                 result[key] = val
@@ -317,74 +321,4 @@ def _build_graph(emitter: StreamEmitter) -> Any:
     return builder.compile()
 
 
-# ══════════════════════════════════════════════════════════════════════════
-# PUBLIC API
-# ══════════════════════════════════════════════════════════════════════════
 
-async def run_agent(
-    query: str,
-    emitter: StreamEmitter,
-    session_id: str | None = None,
-    user_id: str = "u_001",
-) -> AgentState:
-    """
-    Compile and invoke the Phase 2 multi-agent graph for a single query.
-
-    Args:
-        query:      The user's natural-language query.
-        emitter:    StreamEmitter bound to the active WebSocket.
-        session_id: Optional session identifier for tracing.
-        user_id:    Which user's financial data to load (default: u_001).
-
-    Returns:
-        Final AgentState with all agent outputs populated.
-    """
-    logger.info(
-        "[Orchestrator] ▶ Starting multi-agent run | session=%s | user=%s | query='%s'",
-        session_id, user_id, query[:80],
-    )
-
-    initial_state: AgentState = {
-        "query": query,
-        "session_id": session_id or "",
-        "user_id": user_id,
-        # Search
-        "plan": None,
-        "agents_to_run": [],
-        "search_results": [],
-        "processed_data": None,
-        # Budget
-        "budget_status": {},
-        # Fraud
-        "fraud_score": {},
-        # Explanation
-        "final_decision": {},
-        # Output
-        "final_answer": None,
-        "error": None,
-        # Meta
-        "steps_taken": [],
-        "retries": 0,
-        "logs": [],
-        "agent_errors": {},
-    }
-
-    try:
-        graph = _build_graph(emitter)
-        final_state: AgentState = await graph.ainvoke(initial_state)
-
-        logger.info(
-            "[Orchestrator] ✅ Run complete | steps=%s | errors=%s",
-            final_state.get("steps_taken"),
-            final_state.get("agent_errors"),
-        )
-        return final_state
-
-    except Exception as exc:  # noqa: BLE001
-        logger.exception("[Orchestrator] Fatal pipeline error: %s", exc)
-        await emitter.error(f"Agent pipeline failed: {exc}", step="orchestrator")
-        return {
-            **initial_state,
-            "error": str(exc),
-            "final_decision": {},
-        }

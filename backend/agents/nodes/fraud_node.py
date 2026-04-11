@@ -271,9 +271,9 @@ async def run_fraud_node(state: AgentState, emitter: StreamEmitter) -> AgentStat
     steps_taken: list[str] = list(state.get("steps_taken", []))
     agent_errors: dict[str, str] = dict(state.get("agent_errors", {}))
 
-    # Pull purchase amount from budget_status if available (sibling agent ran in parallel)
-    budget_status = state.get("budget_status", {})
-    purchase_amount: float = budget_status.get("purchase_amount", 0.0)
+    # Pull purchase amount from budget if available (sibling agent ran in parallel)
+    budget = state.get("budget", {})
+    purchase_amount: float = budget.get("purchase_amount", 0.0)
 
     logger.info("[FraudNode] Starting | user=%s | amount=%.2f", user_id, purchase_amount)
 
@@ -360,7 +360,7 @@ async def run_fraud_node(state: AgentState, emitter: StreamEmitter) -> AgentStat
 
         return {
             **state,
-            "fraud_score": fraud_score,
+            "fraud": fraud_score,
             "steps_taken": steps_taken,
             "agent_errors": agent_errors,
         }
@@ -375,7 +375,7 @@ async def run_fraud_node(state: AgentState, emitter: StreamEmitter) -> AgentStat
         )
         return {
             **state,
-            "fraud_score": {
+            "fraud": {
                 "risk_level": "unknown",
                 "risk_score": -1,
                 "flags": [],
