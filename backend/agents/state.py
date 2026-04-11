@@ -43,6 +43,9 @@ class AgentState(TypedDict, total=False):
     # ── Fraud Detection Agent output ───────────────────────────────────────
     fraud: dict[str, Any]         # {risk_level, score, flags, reason}
 
+    # ── Compliance Agent output ────────────────────────────────────────────
+    compliance: dict[str, Any]    # {is_compliant, policy_violations, ...}
+
     # ── Explanation Agent output ───────────────────────────────────────────
     decision: dict[str, Any]      # merged structured output per spec
 

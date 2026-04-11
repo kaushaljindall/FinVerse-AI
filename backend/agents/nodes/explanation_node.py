@@ -60,6 +60,11 @@ Output schema (strictly follow this):
     "risk_level": "<low|medium|high|unknown>",
     "reason": "<one to two sentences>"
   },
+  "compliance": {
+    "is_allowed": <true|false>,
+    "violations": [],
+    "references": []
+  },
   "explanation": "<2-4 sentence combined narrative for the user>",
   "method_used": "<tavily | browser>"
 }
@@ -96,13 +101,18 @@ def _build_context(state: AgentState) -> str:
     # Fraud score
     fraud = state.get("fraud")
     if fraud and "error" not in fraud:
-        sections.append(
-            "[FRAUD AGENT OUTPUT]\n"
-            + json.dumps(fraud, indent=2, default=str)
-        )
+        sections.append("[FRAUD AGENT OUTPUT]\n" + json.dumps(fraud, indent=2, default=str))
     else:
         err = fraud.get("error", "unknown") if fraud else "not run"
         sections.append(f"[FRAUD AGENT OUTPUT]\nFailed: {err}")
+
+    # Compliance status
+    comp = state.get("compliance")
+    if comp and "error" not in comp:
+        sections.append("[COMPLIANCE AGENT OUTPUT]\n" + json.dumps(comp, indent=2, default=str))
+    else:
+        err = comp.get("error", "unknown") if comp else "not run"
+        sections.append(f"[COMPLIANCE AGENT OUTPUT]\nFailed: {err}")
 
     # Agent errors
     agent_errors = state.get("agent_errors", {})
@@ -138,6 +148,12 @@ def _identify_agent_status(state: AgentState) -> tuple[list[str], list[str]]:
     else:
         failed.append("fraud")
 
+    cs = state.get("compliance", {})
+    if cs and "error" not in cs:
+        succeeded.append("compliance")
+    else:
+        failed.append("compliance")
+
     return succeeded, failed
 
 
@@ -161,6 +177,11 @@ def _fallback_decision(state: AgentState, succeeded: list[str], failed: list[str
             "risk_level": fraud.get("risk_level", "unknown"),
             "reason": fraud.get("reason", "Fraud data unavailable."),
         },
+        "compliance": state.get("compliance", {
+            "is_allowed": True,
+            "violations": [],
+            "references": []
+        }),
         "explanation": (
             f"Analysis completed with partial data. "
             f"Agents succeeded: {', '.join(succeeded) or 'none'}. "
@@ -240,6 +261,7 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
                 "risk_level": fraud.get("risk_level", raw.get("fraud", {}).get("risk_level", "unknown")),
                 "reason": fraud.get("reason", raw.get("fraud", {}).get("reason", ""))
             },
+            "compliance": state.get("compliance", raw.get("compliance", {})),
             "explanation": raw.get("explanation", ""),
             "method_used": processed.get("method_used", raw.get("method_used", "tavily")),
         }

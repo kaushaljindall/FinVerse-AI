@@ -31,6 +31,7 @@ from agents.nodes.budget_node import run_budget_node
 from agents.nodes.explanation_node import run_explanation_node
 from agents.nodes.fraud_node import run_fraud_node
 from agents.nodes.search_node import run_search_node
+from agents.nodes.compliance_node import run_compliance_node
 from agents.state import AgentState
 from core.constants import STEP_ORCHESTRATING
 from core.llm_router import llm_router
@@ -284,6 +285,11 @@ async def _explanation_node(state: AgentState, emitter: StreamEmitter) -> AgentS
     return await run_explanation_node(state, emitter)
 
 
+async def _compliance_node(state: AgentState, emitter: StreamEmitter) -> AgentState:
+    """Thin wrapper that calls the Compliance Agent node."""
+    return await run_compliance_node(state, emitter)
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # GRAPH BUILDER
 # ══════════════════════════════════════════════════════════════════════════
@@ -304,18 +310,23 @@ def _build_graph(emitter: StreamEmitter) -> Any:
     async def node_parallel_agents(state: AgentState) -> AgentState:
         return await _parallel_agents_node(state, emitter)
 
+    async def node_compliance(state: AgentState) -> AgentState:
+        return await _compliance_node(state, emitter)
+
     async def node_explanation(state: AgentState) -> AgentState:
         return await _explanation_node(state, emitter)
 
     # ── Register nodes ──────────────────────────────────────────────────────
     builder.add_node("orchestrate", node_orchestrate)
     builder.add_node("parallel_agents", node_parallel_agents)
+    builder.add_node("compliance", node_compliance)
     builder.add_node("explanation", node_explanation)
 
     # ── Wire edges (linear — execution order enforced) ─────────────────────
     builder.set_entry_point("orchestrate")
     builder.add_edge("orchestrate", "parallel_agents")
-    builder.add_edge("parallel_agents", "explanation")
+    builder.add_edge("parallel_agents", "compliance")
+    builder.add_edge("compliance", "explanation")
     builder.add_edge("explanation", END)
 
     return builder.compile()

@@ -206,6 +206,53 @@ function FraudPanel({ fraud }) {
   )
 }
 
+// ── Compliance Panel ─────────────────────────────────────────────────────────
+
+function CompliancePanel({ compliance }) {
+  if (!compliance) return null
+  const { is_allowed, violations = [], references = [] } = compliance
+
+  const riskColor = is_allowed ? '#34d399' : '#f87171'
+
+  return (
+    <div style={{
+      padding: '1rem', borderRadius: '10px',
+      background: is_allowed ? 'rgba(52,211,153,.04)' : 'rgba(248,113,113,.04)',
+      border: `1px solid ${riskColor}33`,
+      gridColumn: '1 / -1'
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.75rem' }}>
+        <SectionLabel>🛡️ Compliance & Safety</SectionLabel>
+        <span style={{ fontSize: '.7rem', fontWeight: 600, color: riskColor, padding: '.15rem .45rem', borderRadius: '4px', background: `${riskColor}15` }}>
+          {is_allowed ? '✅ ALLOWED' : '❌ POLICY VIOLATION'}
+        </span>
+      </div>
+
+      {!is_allowed && violations.length > 0 && (
+        <ul style={{ fontSize: '.8rem', color: '#f87171', paddingLeft: '1.2rem', marginBottom: '1rem' }}>
+          {violations.map((v, i) => <li key={i}>{v}</li>)}
+        </ul>
+      )}
+
+      {references.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
+          <div style={{ fontSize: '.68rem', color: 'var(--color-text-muted)' }}>Citations</div>
+          {references.map((ref, i) => (
+            <div key={i} style={{ padding: '.5rem', background: 'rgba(255,255,255,.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,.05)' }}>
+              <div style={{ fontSize: '.68rem', fontWeight: 600, color: 'var(--color-accent-1)', marginBottom: '.2rem' }}>
+                📄 {ref.source}
+              </div>
+              <div style={{ fontSize: '.75rem', fontStyle: 'italic', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
+                "{ref.excerpt}"
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Product Card ─────────────────────────────────────────────────────────────
 
 function ProductCard({ item, index }) {
@@ -289,6 +336,7 @@ export function StructuredResult({ data }) {
     best_choice,
     budget,
     fraud,
+    compliance,
     explanation,
     data_quality,
     method_used,
@@ -356,8 +404,8 @@ export function StructuredResult({ data }) {
         </div>
       )}
 
-      {/* ── Budget + Fraud side by side ────────────────────────────────── */}
-      {(budget || fraud) && (
+      {/* ── Budget + Fraud + Compliance Grid ───────────────────────────── */}
+      {(budget || fraud || compliance) && (
         <div style={{
           display: 'grid',
           gridTemplateColumns: budget && fraud ? '1fr 1fr' : '1fr',
@@ -365,6 +413,7 @@ export function StructuredResult({ data }) {
         }}>
           {budget && <BudgetPanel budget={budget} />}
           {fraud && <FraudPanel fraud={fraud} />}
+          {compliance && <CompliancePanel compliance={compliance} />}
         </div>
       )}
 
