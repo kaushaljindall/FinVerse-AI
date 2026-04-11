@@ -291,6 +291,7 @@ export function StructuredResult({ data }) {
     fraud,
     explanation,
     data_quality,
+    method_used,
     // Legacy fields from Phase 1 (still work)
     products,
     reason,
@@ -314,6 +315,15 @@ export function StructuredResult({ data }) {
         <span style={{ fontWeight: 700, fontSize: '.95rem', color: '#34d399' }}>
           📊 FinVerse Analysis
         </span>
+        {method_used && (
+          <span style={{ 
+            fontSize: '.65rem', fontWeight: 600, padding: '.15rem .45rem', 
+            borderRadius: '4px', background: 'rgba(99,102,241,.15)', 
+            color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '.05em' 
+          }}>
+            {method_used === 'tavily' ? '⚡ Tavily API' : '🌐 Deep Browser'}
+          </span>
+        )}
         {sentiment && <SentimentBadge value={sentiment} />}
         {(fraud?.risk_level) && (
           <span style={{ fontSize: '.72rem', color: 'var(--color-text-muted)' }}>

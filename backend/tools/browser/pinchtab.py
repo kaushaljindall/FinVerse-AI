@@ -1,27 +1,41 @@
 """
 tools/browser/pinchtab.py
 
-Placeholder for PinchTab browser automation tool.
-Replace the body of `pinchtab_search` with real PinchTab SDK calls in Phase 1.
+PinchTab API client for real-time remote browser automation.
+Connects to the local PinchTab server to execute physical browser commands.
 """
 
 from __future__ import annotations
+
+import httpx
 
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
+PINCHTAB_URL = "http://localhost:9999/api/v1"
 
-async def pinchtab_search(query: str) -> dict:
+async def run_pinchtab_flow(query: str, emitter) -> str:
     """
-    Phase 0 placeholder — always raises NotImplementedError so the
-    fallback system automatically progresses to Playwright / Tavily.
-
-    Phase 1 implementation:
-        from pinchtab import PinchTab
-        async with PinchTab() as tab:
-            results = await tab.search(query)
-            return results
+    Connects to the PinchTab local server, streams actions, and extracts data.
     """
-    logger.debug("[PinchTab] Placeholder called with query='%s'", query)
-    raise NotImplementedError("PinchTab integration not yet implemented (Phase 1).")
+    await emitter.action(f"🌐 PinchTab: Opening target pages for '{query}'...", step="search")
+    
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # 1. Start browsing session
+            await emitter.action(f"⌨️ PinchTab: Typing query '{query}'...", step="search")
+            resp = await client.post(f"{PINCHTAB_URL}/browse", json={"query": query})
+            resp.raise_for_status()
+            session_id = resp.json().get("session_id")
+            
+            # 2. Extract DOM content
+            await emitter.action("📄 PinchTab: Extracting deep product DOM...", step="search")
+            ext_resp = await client.get(f"{PINCHTAB_URL}/extract/{session_id}")
+            ext_resp.raise_for_status()
+            
+            return ext_resp.json().get("content", "")
+            
+    except Exception as exc:
+        logger.warning("[PinchTab] Connection or execution isolated check failed: %s", exc)
+        raise RuntimeError(f"PinchTab execution failed: {exc}")

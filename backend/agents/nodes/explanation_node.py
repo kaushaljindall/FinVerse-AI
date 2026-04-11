@@ -60,7 +60,8 @@ Output schema (strictly follow this):
     "risk_level": "<low|medium|high|unknown>",
     "reason": "<one to two sentences>"
   },
-  "explanation": "<2-4 sentence combined narrative for the user>"
+  "explanation": "<2-4 sentence combined narrative for the user>",
+  "method_used": "<tavily | browser>"
 }
 """
 
@@ -165,7 +166,8 @@ def _fallback_decision(state: AgentState, succeeded: list[str], failed: list[str
             f"Agents succeeded: {', '.join(succeeded) or 'none'}. "
             f"Agents failed: {', '.join(failed) or 'none'}. "
             "Please review individual agent outputs above."
-        )
+        ),
+        "method_used": processed.get("method_used", "unknown")
     }
 
 
@@ -239,6 +241,7 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
                 "reason": fraud.get("reason", raw.get("fraud", {}).get("reason", ""))
             },
             "explanation": raw.get("explanation", ""),
+            "method_used": processed.get("method_used", raw.get("method_used", "tavily")),
         }
 
         logger.info(

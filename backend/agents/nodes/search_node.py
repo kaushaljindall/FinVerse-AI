@@ -1,18 +1,10 @@
 """
 agents/nodes/search_node.py
 
-Real Search Intelligence Agent Node — Phase 1.
+Real Hybrid Search Intelligence Agent Node (Tavily vs PinchTab)
 
-Replaces dummy_node.py entirely. Every step executes real work:
-
-  Planning   → LLM (Groq/Gemini) generates targeted search queries
-  Searching  → Parallel Tavily execution (scraper fallback)
-  Extraction → Deduplicate + rank raw search results
-  Analysis   → LLM synthesises structured JSON answer
-  Complete   → Return final AgentState
-
-Every step streams events via StreamEmitter so the user sees the agent
-reasoning in real-time.
+Decides between simple web search vs deep browser interaction and extracts
+product details fully matching the final output schema.
 """
 
 from __future__ import annotations
@@ -29,6 +21,7 @@ from core.logger import get_logger
 from streaming.emitter import StreamEmitter
 from tools.search.search_gateway import search_gateway
 from tools.search.tavily import SearchResult
+from tools.fallback import execute_browser_with_fallback
 
 logger = get_logger(__name__)
 
@@ -38,50 +31,47 @@ logger = get_logger(__name__)
 # ══════════════════════════════════════════════════════════════════════════════
 
 _PLANNING_SYSTEM = """\
-You are a financial research analyst AI. Your job is to decompose a user query \
-into precise, targeted search queries that will be executed against real-time \
-web search engines.
+You are a financial research analyst AI. Your job is to classify the user's \
+intent to determine the optimal search approach.
 
 Rules:
-- Generate 2 to 4 search queries.
-- Each query must be specific, distinct, and optimised for web search.
-- Queries must together cover: current data, analysis/opinions, and comparison.
-- Output ONLY valid JSON — no prose, no markdown.
+- If query requires tracking dynamic content, multiple product price/rating comparisons, \
+deep DOM extraction, evaluate it as "browser".
+- If query is a simple factual question or general info, evaluate it as "tavily".
+- Then, generate 2 precise search queries.
+- Output ONLY valid JSON.
 
 Output schema:
 {
-  "queries": ["query 1", "query 2", "query 3"],
+  "strategy": "browser" | "tavily",
+  "queries": ["query 1", "query 2"],
   "reasoning": "Brief explanation of the search strategy"
 }
 """
 
 _ANALYSIS_SYSTEM = """\
 You are a senior financial AI analyst. You are given a user's question and \
-a set of real search results retrieved from the web. Your task is to analyse \
-the results and produce a structured, accurate, and insightful response.
+extracted data retrieved via web automation. Your task is to analyse \
+the results and produce a structured response.
 
 Rules:
-- Base ALL claims strictly on the provided search results — do not hallucinate.
-- If data is unavailable, say so explicitly.
-- Be concise and factual.
+- Output exact values found. If unknown, put 'N/A'.
+- Maintain the exact keys required.
 - Output ONLY valid JSON — no prose, no markdown.
 
 Output schema:
 {
-  "products": [
+  "options": [
     {
       "name": "<instrument or finding name>",
-      "price": "<price or metric if available, else 'N/A'>",
-      "source": "<URL of the source>",
-      "rating": "<analyst rating or sentiment: BUY/SELL/HOLD/NEUTRAL or score>"
+      "price": "<price string if available, else 'N/A'>",
+      "source": "<URL or source tag>",
+      "rating": "<BUY/SELL/HOLD/NEUTRAL or analyst rating>"
     }
   ],
-  "best_choice": "<top recommendation or key finding>",
+  "best_choice": "<top recommendation or key finding in one sentence>",
   "reason": "<evidence-based justification drawn from search results>",
-  "sentiment": "<bullish | bearish | neutral>",
-  "confidence": <0.0 to 1.0>,
-  "data_freshness": "<latest date found in results or 'unknown'>",
-  "sources_used": ["<url1>", "<url2>"]
+  "method_used": "<method passed from context>"
 }
 """
 
@@ -91,236 +81,85 @@ Output schema:
 # ══════════════════════════════════════════════════════════════════════════════
 
 async def _step_planning(query: str, emitter: StreamEmitter) -> dict[str, Any]:
-    """
-    Use the LLM to break the user query into targeted search queries.
-
-    Returns:
-        {"queries": [...], "reasoning": "..."}
-    """
-    await emitter.thinking(
-        "Analysing your query and generating a targeted search strategy…",
-        step=STEP_PLANNING,
-    )
-
+    await emitter.thinking("🧠 Analysing intent to pick Tavily or Browser...", step=STEP_PLANNING)
     messages = [
         {"role": "system", "content": _PLANNING_SYSTEM},
         {"role": "user", "content": f"User query: {query}"},
     ]
-
-    result = await llm_router.complete(
-        messages=messages,
-        json_mode=True,
-        temperature=0.1,
-    )
-
+    result = await llm_router.complete(messages=messages, json_mode=True, temperature=0.1)
     plan = result.as_json()
-    queries: list[str] = plan.get("queries", [query])
-    reasoning: str = plan.get("reasoning", "")
-
+    
+    strategy = plan.get("strategy", "tavily")
     await emitter.action(
-        f"Search plan ready ({len(queries)} queries) via {result.provider.value.upper()}.",
+        f"Search Strategy: {strategy.upper()} ({plan.get('reasoning')})",
         step=STEP_PLANNING,
-        data={
-            "provider": result.provider.value,
-            "model": result.model,
-            "queries": queries,
-            "reasoning": reasoning,
-        },
+        data={"strategy": strategy, "queries": plan.get("queries")}
     )
-
-    logger.info("[SearchNode] Plan generated: %d queries via %s", len(queries), result.provider)
     return plan
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 2: SEARCHING
+# STEP 2: HYBRID SEARCH
 # ══════════════════════════════════════════════════════════════════════════════
 
-async def _step_searching(
-    queries: list[str],
+async def _step_hybrid_search(
+    query: str,
+    plan: dict,
     emitter: StreamEmitter,
-) -> list[SearchResult]:
-    """
-    Execute all planned queries concurrently through the search gateway.
-    Streams a status event per query result batch.
+) -> tuple[str, str]:
+    """ returns (content_text, method_used) """
+    strategy = plan.get("strategy", "tavily")
+    queries = plan.get("queries", [query])
+    
+    if strategy == "browser":
+        # Launch Browser Hybrid Fallback Loop
+        text_content, actual_method = await execute_browser_with_fallback(queries[0], emitter)
+        if actual_method != "tavily":
+            return text_content, actual_method
+        # Cascade back to Tavily if browser layer failed
+        await emitter.action("⚠️ Fallback to Tavily API...", step=STEP_SEARCHING)
 
-    Returns:
-        Flat, deduplicated list of SearchResult objects.
-    """
-    await emitter.thinking(
-        f"Executing {len(queries)} search queries in parallel…",
-        step=STEP_SEARCHING,
-    )
-
-    # Parallel execution via the gateway (handles fallback per query)
-    responses = await search_gateway.search_many(
-        queries=queries,
-        emitter=emitter,
-        timeout=settings.SEARCH_TIMEOUT,
-    )
-
-    all_results: list[SearchResult] = []
-    successful = 0
-
+    # Standard Tavily
+    await emitter.thinking(f"Executing Tavily search for {len(queries)} queries...", step=STEP_SEARCHING)
+    responses = await search_gateway.search_many(queries=queries, emitter=emitter, timeout=settings.SEARCH_TIMEOUT)
+    raw_text = []
     for resp in responses:
         if resp.success:
-            successful += 1
-            await emitter.action(
-                f"'{resp.query[:55]}…' → {len(resp.results)} results [{resp.results[0].source if resp.results else 'none'}]",
-                step=STEP_SEARCHING,
-                data=resp.to_dict(),
-            )
-            all_results.extend(resp.results)
-        else:
-            await emitter.error(
-                f"Search failed for '{resp.query[:50]}': {resp.error}",
-                step=STEP_SEARCHING,
-            )
-
-    logger.info(
-        "[SearchNode] Search complete: %d/%d queries succeeded, %d raw results",
-        successful, len(queries), len(all_results),
-    )
-    return all_results
+            for r in resp.results:
+                raw_text.append(f"Title: {r.title}\nURL: {r.url}\nContent: {r.snippet}")
+    return "\n\n".join(raw_text), "tavily"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 3: EXTRACTION / PROCESSING
+# STEP 3: LLM ANALYSIS → STRUCTURED OUTPUT
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _deduplicate(results: list[SearchResult]) -> list[SearchResult]:
-    """Remove duplicate URLs, keep highest-scoring variant."""
-    seen: dict[str, SearchResult] = {}
-    for r in results:
-        key = r.url.rstrip("/")
-        if key not in seen or r.score > seen[key].score:
-            seen[key] = r
-    return sorted(seen.values(), key=lambda x: x.score, reverse=True)
-
-
-async def _step_extraction(
-    raw_results: list[SearchResult],
-    emitter: StreamEmitter,
-) -> list[SearchResult]:
-    """
-    Deduplicate, rank, and validate raw search results.
-
-    Returns:
-        Cleaned, ranked list of SearchResult objects.
-    """
-    await emitter.thinking(
-        f"Processing {len(raw_results)} raw results — deduplicating and ranking…",
-        step=STEP_PROCESSING,
-    )
-
-    cleaned = _deduplicate(raw_results)
-    # Cap at top 10 to keep the LLM context concise
-    top = cleaned[:10]
-
-    await emitter.action(
-        f"Extraction complete: {len(raw_results)} raw → {len(top)} unique, ranked results.",
-        step=STEP_PROCESSING,
-        data={
-            "raw_count": len(raw_results),
-            "unique_count": len(top),
-            "top_sources": [r.source for r in top[:3]],
-            "preview": [
-                {"title": r.title, "url": r.url, "score": r.score}
-                for r in top[:3]
-            ],
-        },
-    )
-
-    logger.info("[SearchNode] Extraction: %d → %d results", len(raw_results), len(top))
-    return top
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# STEP 4: LLM ANALYSIS → STRUCTURED OUTPUT
-# ══════════════════════════════════════════════════════════════════════════════
-
-def _format_results_for_llm(results: list[SearchResult]) -> str:
-    """Render search results as a compact string for the LLM context window."""
-    lines: list[str] = []
-    for i, r in enumerate(results, 1):
-        lines.append(
-            f"[{i}] {r.title}\n"
-            f"    URL: {r.url}\n"
-            f"    Snippet: {r.snippet[:400]}"
-        )
-    return "\n\n".join(lines)
-
-
-async def _step_analysis(
-    query: str,
-    results: list[SearchResult],
-    emitter: StreamEmitter,
-) -> dict[str, Any]:
-    """
-    Send the extracted results to the LLM for structured analysis.
-
-    Returns:
-        Structured JSON dict conforming to the output schema.
-    """
-    if not results:
-        logger.warning("[SearchNode] No results to analyse — returning empty structure.")
+async def _step_analysis(query: str, context: str, method_used: str, emitter: StreamEmitter) -> dict[str, Any]:
+    if not context.strip():
         return {
-            "products": [],
+            "options": [],
             "best_choice": "Insufficient data",
-            "reason": "No search results were returned for this query.",
-            "sentiment": "neutral",
-            "confidence": 0.0,
-            "data_freshness": "unknown",
-            "sources_used": [],
+            "reason": "No search results returned.",
+            "method_used": method_used
         }
 
-    await emitter.thinking(
-        "Synthesising search results and generating structured financial analysis…",
-        step=STEP_FINAL,
-    )
-
-    context = _format_results_for_llm(results)
+    await emitter.thinking("📄 Synthesising extracted web data...", step=STEP_PROCESSING)
     messages = [
         {"role": "system", "content": _ANALYSIS_SYSTEM},
-        {
-            "role": "user",
-            "content": (
-                f"User question: {query}\n\n"
-                f"Search results:\n{context}"
-            ),
-        },
+        {"role": "user", "content": f"User query: {query}\n\nData Context:\n{context[:20000]}\n\nMethod used to retrieve: {method_used}"},
     ]
-
-    llm_result = await llm_router.complete(
-        messages=messages,
-        json_mode=True,
-        temperature=0.1,
-    )
-
+    llm_result = await llm_router.complete(messages=messages, json_mode=True, temperature=0.1)
     structured = llm_result.as_json()
 
-    # Ensure required keys always exist
-    structured.setdefault("products", [])
+    # Ensure required keys
+    structured.setdefault("options", [])
     structured.setdefault("best_choice", "")
     structured.setdefault("reason", "")
-    structured.setdefault("sentiment", "neutral")
-    structured.setdefault("confidence", 0.0)
-    structured.setdefault("data_freshness", "unknown")
-    structured.setdefault("sources_used", [r.url for r in results[:5]])
+    structured["method_used"] = method_used
 
     await emitter.result(
-        structured.get("reason", "Analysis complete."),
+        f"Search complete via {method_used.upper()}.",
         step=STEP_FINAL,
-        data={
-            "provider": llm_result.provider.value,
-            "model": llm_result.model,
-            "structured_output": structured,
-        },
-    )
-
-    logger.info(
-        "[SearchNode] Analysis complete via %s. Products=%d, Sentiment=%s",
-        llm_result.provider, len(structured.get("products", [])), structured.get("sentiment"),
     )
     return structured
 
@@ -330,60 +169,32 @@ async def _step_analysis(
 # ══════════════════════════════════════════════════════════════════════════════
 
 async def run_search_node(state: AgentState, emitter: StreamEmitter) -> AgentState:
-    """
-    Main entry point for the Search Intelligence Agent.
-
-    Executes all 4 steps with real LLM + real search. Streams every step.
-    Never crashes — errors are caught, reported, and gracefully handled.
-
-    Args:
-        state:   Current AgentState from the LangGraph pipeline.
-        emitter: StreamEmitter bound to the active WebSocket session.
-
-    Returns:
-        Updated AgentState with all fields populated.
-    """
     query = state.get("query", "")
     steps_taken: list[str] = state.get("steps_taken", [])
     error: str | None = None
     plan: dict | None = None
     structured_output: dict = {}
 
-    logger.info("[SearchNode] Starting run | query='%s'", query[:80])
-
     try:
-        # ── STEP 1: PLANNING ───────────────────────────────────────────────
         plan = await _step_planning(query, emitter)
-        queries: list[str] = plan.get("queries", [query])
         steps_taken.append(STEP_PLANNING)
 
-        # ── STEP 2: SEARCHING ──────────────────────────────────────────────
-        raw_results = await _step_searching(queries, emitter)
+        extracted_text, method_used = await _step_hybrid_search(query, plan, emitter)
         steps_taken.append(STEP_SEARCHING)
 
-        # ── STEP 3: EXTRACTION ─────────────────────────────────────────────
-        clean_results = await _step_extraction(raw_results, emitter)
-        steps_taken.append(STEP_PROCESSING)
-
-        # ── STEP 4: ANALYSIS ───────────────────────────────────────────────
-        structured_output = await _step_analysis(query, clean_results, emitter)
+        structured_output = await _step_analysis(query, extracted_text, method_used, emitter)
         steps_taken.append(STEP_FINAL)
 
     except Exception as exc:  # noqa: BLE001
         error = str(exc)
         logger.exception("[SearchNode] Fatal error: %s", exc)
-        await emitter.error(
-            f"Agent encountered an error: {exc}",
-            step="search_node",
-            data={"exception": type(exc).__name__},
-        )
+        await emitter.error(f"Search agent error: {exc}", step="search_node")
 
     return {
         **state,
         "plan": json.dumps(plan) if plan else None,
-        "search_results": [r.to_dict() for r in []] ,  # raw stored separately
         "processed_data": structured_output,
-        "final_answer": structured_output.get("reason") or structured_output.get("best_choice"),
+        "final_answer": structured_output.get("best_choice"),
         "steps_taken": steps_taken,
         "error": error,
     }
