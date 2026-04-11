@@ -41,11 +41,25 @@ class Settings(BaseSettings):
     WS_HEARTBEAT_INTERVAL: int = 30  # seconds
 
     # ── Agent ──────────────────────────────────────────────────────────────
-    AGENT_STEP_DELAY: float = 0.8   # seconds between agent steps (streaming feel)
-    AGENT_MAX_RETRIES: int = 3
+    AGENT_MAX_RETRIES: int = 2
 
-    # ── External APIs (placeholders — set in .env) ─────────────────────────
+    # ── LLM ────────────────────────────────────────────────────────────────
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-1.5-flash"
+
+    LLM_TIMEOUT: float = 30.0       # seconds per LLM call
+    LLM_TEMPERATURE: float = 0.1    # low temperature for structured outputs
+
+    # ── Search ─────────────────────────────────────────────────────────────
     TAVILY_API_KEY: str = ""
+    TAVILY_MAX_RESULTS: int = 5
+    SEARCH_TIMEOUT: float = 10.0    # seconds per search query
+    SEARCH_MAX_CONCURRENT: int = 3  # parallel search queries
+
+    # ── Legacy (kept for compatibility) ────────────────────────────────────
     OPENAI_API_KEY: str = ""
 
 

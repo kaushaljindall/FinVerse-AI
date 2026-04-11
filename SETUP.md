@@ -1,12 +1,10 @@
 # FinVerse AI — Setup Guide
 
-> Phase 0 Foundation · Python 3.10.11 · FastAPI · React + Vite · Zustand
+> Phase 1 · Real LLM + Real Search · Python 3.10.11 · FastAPI · React + Vite · Zustand
 
 ---
 
 ## Prerequisites
-
-Make sure the following are installed on your machine before proceeding.
 
 | Tool | Version | Check |
 |------|---------|-------|
@@ -14,6 +12,16 @@ Make sure the following are installed on your machine before proceeding.
 | Node.js | ≥ 18.x | `node --version` |
 | npm | ≥ 9.x | `npm --version` |
 | Git | any | `git --version` |
+
+### API Keys Required (Phase 1)
+
+| Service | Purpose | Get Free Key |
+|---------|---------|-------------|
+| **Groq** | Primary LLM (Llama 3.3 70B) | [console.groq.com](https://console.groq.com) |
+| **Google Gemini** | LLM fallback | [aistudio.google.com](https://aistudio.google.com) |
+| **Tavily** | Real web search | [app.tavily.com](https://app.tavily.com) |
+
+All three have generous free tiers — no credit card required.
 
 ---
 

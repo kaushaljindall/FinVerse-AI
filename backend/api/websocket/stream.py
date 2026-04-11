@@ -1,14 +1,16 @@
 """
 api/websocket/stream.py
 
-WebSocket endpoint for real-time agent streaming.
+WebSocket endpoint for Phase 2 real-time multi-agent streaming.
 
-Protocol:
-  Client connects → server accepts
-  Client sends: {"query": "..."}
-  Server streams: StreamEvent JSON objects
-  Server sends COMPLETE event
-  Connection may remain open for follow-up queries (future)
+Protocol (client → server):
+  { "query": "...", "user_id": "u_001" }   ← query message
+  { "type": "ping" }                         ← heartbeat
+
+Protocol (server → client):
+  StreamEvent JSON objects (thinking / action / result / error / complete)
+
+The connection persists across multiple queries in one session.
 """
 
 from __future__ import annotations
@@ -29,14 +31,18 @@ router = APIRouter()
 @router.websocket("/ws/stream")
 async def stream_endpoint(websocket: WebSocket) -> None:
     """
-    Primary WebSocket endpoint.
+    Primary WebSocket endpoint for Phase 2.
 
     Each connection gets a unique session_id. The connection stays alive
-    and can accept multiple sequential queries (stateless per query for now).
+    and accepts multiple sequential queries within a session.
+    Supports user_id routing so the Budget/Fraud agents load the correct profile.
     """
     session_id = str(uuid.uuid4())
     await websocket.accept()
-    logger.info("[WS] Client connected | session=%s | client=%s", session_id, websocket.client)
+    logger.info(
+        "[WS] Client connected | session=%s | client=%s",
+        session_id, websocket.client,
+    )
 
     try:
         while True:
@@ -47,22 +53,47 @@ async def stream_endpoint(websocket: WebSocket) -> None:
                 payload = json.loads(raw)
             except json.JSONDecodeError:
                 await websocket.send_text(
-                    json.dumps({"event": "error", "message": "Invalid JSON payload."})
+                    json.dumps({
+                        "event": "error",
+                        "message": "Invalid JSON payload.",
+                        "session_id": session_id,
+                    })
                 )
                 continue
 
+            # ── Heartbeat ping (client-initiated keepalive) ─────────────────
+            if payload.get("type") == "ping":
+                await websocket.send_text(
+                    json.dumps({"event": "ping", "message": "pong", "session_id": session_id})
+                )
+                continue
+
+            # ── Query message ───────────────────────────────────────────────
             query = payload.get("query", "").strip()
             if not query:
                 await websocket.send_text(
-                    json.dumps({"event": "error", "message": "Field 'query' is required."})
+                    json.dumps({
+                        "event": "error",
+                        "message": "Field 'query' is required.",
+                        "session_id": session_id,
+                    })
                 )
                 continue
 
-            # ── Dispatch to service layer ──────────────────────────────────
+            # Accept optional user_id from client (defaults to u_001)
+            user_id: str = payload.get("user_id", "u_001") or "u_001"
+
+            logger.info(
+                "[WS] Query received | session=%s | user=%s | query='%s'",
+                session_id, user_id, query[:80],
+            )
+
+            # ── Dispatch to Phase 2 service layer ─────────────────────────
             await handle_query(
                 websocket=websocket,
                 raw_query=query,
                 session_id=session_id,
+                user_id=user_id,
             )
 
     except WebSocketDisconnect:

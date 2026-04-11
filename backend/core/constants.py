@@ -20,9 +20,13 @@ EVENT_COMPLETE = "complete"
 EVENT_PING = "ping"
 
 # ── Agent step labels ──────────────────────────────────────────────────────
+STEP_ORCHESTRATING = "orchestrating"
 STEP_PLANNING = "planning"
 STEP_SEARCHING = "searching"
 STEP_PROCESSING = "processing"
+STEP_BUDGET = "budget"
+STEP_FRAUD = "fraud"
+STEP_EXPLANATION = "explanation"
 STEP_FINAL = "final"
 
 # ── Storage keys ──────────────────────────────────────────────────────────

@@ -4,13 +4,35 @@
     "name": "Kaushal Jindal",
     "email": "kaushal@finverse.ai",
     "role": "analyst",
-    "created_at": "2025-01-15T10:00:00Z"
+    "created_at": "2025-01-15T10:00:00Z",
+    "financial_profile": {
+      "account_balance": 125000.00,
+      "monthly_income": 85000.00,
+      "monthly_budget": 35000.00,
+      "monthly_spent": 18400.00,
+      "savings_goal": 500000.00,
+      "currency": "INR",
+      "risk_tolerance": "moderate",
+      "spending_limit_per_transaction": 50000.00,
+      "spending_categories": ["electronics", "travel", "food", "stocks", "subscriptions"]
+    }
   },
   {
     "id": "u_002",
     "name": "Aditi Rai",
     "email": "aditi@finverse.ai",
     "role": "trader",
-    "created_at": "2025-02-01T09:30:00Z"
+    "created_at": "2025-02-01T09:30:00Z",
+    "financial_profile": {
+      "account_balance": 210000.00,
+      "monthly_income": 120000.00,
+      "monthly_budget": 55000.00,
+      "monthly_spent": 31200.00,
+      "savings_goal": 1000000.00,
+      "currency": "INR",
+      "risk_tolerance": "aggressive",
+      "spending_limit_per_transaction": 100000.00,
+      "spending_categories": ["stocks", "crypto", "travel", "luxury", "technology"]
+    }
   }
 ]

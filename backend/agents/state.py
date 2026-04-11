@@ -1,8 +1,10 @@
 """
 agents/state.py
 
-Defines the AgentState TypedDict used by the LangGraph pipeline.
-Keeping state in one place makes graph transitions explicit and testable.
+Phase 2 — Expanded AgentState for multi-agent orchestration.
+
+All agents read from and write to this shared state object.
+The orchestrator threads it through every LangGraph node.
 """
 
 from __future__ import annotations
@@ -13,25 +15,43 @@ from typing_extensions import TypedDict
 
 class AgentState(TypedDict, total=False):
     """
-    Mutable bag of state threaded through every node in the agent graph.
+    Mutable shared state threaded through every node in the Phase 2 agent graph.
 
-    Fields are optional so individual nodes can add/mutate them without
-    requiring every node to initialise every key.
+    Design principles:
+    - Each agent owns its output key and never overwrites another agent's key.
+    - All fields are optional so nodes can be skipped gracefully.
+    - `logs` is an append-only audit trail for debugging.
+    - `agent_errors` tracks per-agent failures so the system can continue.
     """
 
     # ── Input ──────────────────────────────────────────────────────────────
     query: str                    # raw user query
     session_id: str               # WebSocket session identifier
+    user_id: str                  # which user to look up (default: u_001)
 
-    # ── Intermediate ───────────────────────────────────────────────────────
-    plan: Optional[str]           # planning node output
-    search_results: list[Any]     # search node output
-    processed_data: Optional[Any] # processing node output
+    # ── Orchestrator plan ──────────────────────────────────────────────────
+    plan: Optional[str]           # JSON-encoded plan from planning step
+    agents_to_run: list[str]      # which agents the orchestrator decided to run
+
+    # ── Search Intelligence Agent output ──────────────────────────────────
+    search_results: list[Any]     # raw SearchResult dicts
+    processed_data: Optional[Any] # structured JSON from LLM analysis
+
+    # ── Budget Agent output ────────────────────────────────────────────────
+    budget_status: dict[str, Any] # {can_afford, remaining_balance, ...}
+
+    # ── Fraud Detection Agent output ───────────────────────────────────────
+    fraud_score: dict[str, Any]   # {risk_level, score, flags, reason}
+
+    # ── Explanation Agent output ───────────────────────────────────────────
+    final_decision: dict[str, Any]  # merged structured output per spec
 
     # ── Output ─────────────────────────────────────────────────────────────
     final_answer: Optional[str]
     error: Optional[str]
 
     # ── Meta ───────────────────────────────────────────────────────────────
-    steps_taken: list[str]        # append-only execution trace
+    steps_taken: list[str]          # append-only execution trace
     retries: int
+    logs: list[str]                 # human-readable audit log
+    agent_errors: dict[str, str]    # agent_name → error message (for partial failures)
