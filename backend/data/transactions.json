@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tx_001",
+    "user_id": "u_001",
+    "type": "buy",
+    "symbol": "RELIANCE",
+    "quantity": 50,
+    "price": 2850.75,
+    "currency": "INR",
+    "timestamp": "2025-03-10T11:15:00Z"
+  },
+  {
+    "id": "tx_002",
+    "user_id": "u_002",
+    "type": "sell",
+    "symbol": "INFY",
+    "quantity": 100,
+    "price": 1620.50,
+    "currency": "INR",
+    "timestamp": "2025-03-11T14:30:00Z"
+  },
+  {
+    "id": "tx_003",
+    "user_id": "u_001",
+    "type": "buy",
+    "symbol": "TCS",
+    "quantity": 20,
+    "price": 3980.00,
+    "currency": "INR",
+    "timestamp": "2025-03-12T09:00:00Z"
+  }
+]

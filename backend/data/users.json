@@ -1,0 +1,16 @@
+[
+  {
+    "id": "u_001",
+    "name": "Kaushal Jindal",
+    "email": "kaushal@finverse.ai",
+    "role": "analyst",
+    "created_at": "2025-01-15T10:00:00Z"
+  },
+  {
+    "id": "u_002",
+    "name": "Aditi Rai",
+    "email": "aditi@finverse.ai",
+    "role": "trader",
+    "created_at": "2025-02-01T09:30:00Z"
+  }
+]
