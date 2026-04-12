@@ -1,71 +1,42 @@
 /**
- * components/StructuredResult.jsx
+ * components/StructuredResult.jsx — Phase 5
  *
- * Phase 2 — Multi-agent structured result renderer.
- *
- * Renders the final_decision from the Explanation Agent, including:
- *  - Product options (from Search Agent)
- *  - Budget status (from Budget Agent)
- *  - Fraud risk (from Fraud Detection Agent)
- *  - AI explanation (from Explanation Agent)
- *  - Data quality / agent coverage
+ * Rendered in the right sidebar. Displays clean cards for:
+ *  - Best Choice highlighting
+ *  - Budget Analysis
+ *  - Fraud Risk
+ *  - Compliance Checks
+ *  - Personalized Explanations
+ *  - Data Quality
  */
 
 import React, { useState } from 'react'
 
-// ── Sub-components ──────────────────────────────────────────────────────────
+// ── Shared UI ────────────────────────────────────────────────────────────────
 
-function SectionLabel({ children }) {
+function ScoreBar({ value, max = 100, color }) {
+  const pct = Math.round((value / max) * 100)
+  const barColor = color ?? (pct > 60 ? 'var(--color-danger)' : pct > 30 ? 'var(--color-warning)' : 'var(--color-success)')
   return (
-    <div style={{
-      fontSize: '.68rem', fontWeight: 700, textTransform: 'uppercase',
-      letterSpacing: '.09em', color: 'var(--color-text-muted)',
-      marginBottom: '.45rem',
-    }}>
-      {children}
+    <div className="score-bar-wrap">
+      <div className="score-bar-track">
+        <div className="score-bar-fill" style={{ width: `${pct}%`, background: barColor }} />
+      </div>
+      <span className="score-bar-label" style={{ color: barColor }}>
+        {value}{max !== 100 ? `/${max}` : ''}
+      </span>
     </div>
   )
 }
 
 function SentimentBadge({ value }) {
   const MAP = {
-    bullish: '#34d399', bearish: '#f87171', neutral: '#94a3b8',
-    low: '#34d399', medium: '#fbbf24', high: '#f87171', unknown: '#94a3b8',
-    SAFE: '#34d399', CAUTION: '#fbbf24', 'NOT RECOMMENDED': '#f87171', UNKNOWN: '#94a3b8',
+    bullish: 'success', bearish: 'danger', neutral: 'muted',
+    low: 'success', medium: 'warning', high: 'danger', unknown: 'muted',
+    SAFE: 'success', CAUTION: 'warning', 'NOT RECOMMENDED': 'danger', UNKNOWN: 'muted',
   }
-  const color = MAP[value] ?? '#94a3b8'
-  return (
-    <span style={{
-      padding: '.18rem .55rem', borderRadius: '999px',
-      fontSize: '.68rem', fontWeight: 700, textTransform: 'uppercase',
-      letterSpacing: '.07em',
-      background: `${color}18`, border: `1px solid ${color}44`, color,
-    }}>
-      {value}
-    </span>
-  )
-}
-
-function ScoreBar({ value, max = 100, color }) {
-  const pct = Math.round((value / max) * 100)
-  const barColor = color ?? (pct > 60 ? '#f87171' : pct > 30 ? '#fbbf24' : '#34d399')
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-      <div style={{
-        flex: 1, height: '5px', background: 'rgba(255,255,255,.08)',
-        borderRadius: '3px', overflow: 'hidden',
-      }}>
-        <div style={{
-          width: `${pct}%`, height: '100%',
-          background: barColor, borderRadius: '3px',
-          transition: 'width .7s ease',
-        }} />
-      </div>
-      <span style={{ fontSize: '.75rem', fontFamily: 'var(--font-mono)', color: barColor, minWidth: '3ch' }}>
-        {value}{max !== 100 ? `/${max}` : ''}
-      </span>
-    </div>
-  )
+  const type = MAP[value] ?? 'muted'
+  return <span className={`badge badge-${type}`}>{value}</span>
 }
 
 // ── Budget Panel ─────────────────────────────────────────────────────────────
@@ -73,72 +44,60 @@ function ScoreBar({ value, max = 100, color }) {
 function BudgetPanel({ budget }) {
   if (!budget) return null
   const {
-    can_afford, recommendation, recommendation_reason,
+    recommendation, recommendation_reason,
     account_balance, purchase_amount, remaining_balance,
     monthly_budget, monthly_spent_so_far, remaining_monthly_budget,
-    budget_health_score, currency = 'INR', item_description, user_name,
+    budget_health_score
   } = budget
 
-  const recColor = recommendation === 'SAFE' ? '#34d399'
-    : recommendation === 'CAUTION' ? '#fbbf24' : '#f87171'
-
   return (
-    <div style={{
-      padding: '1rem', borderRadius: '10px',
-      background: 'rgba(52,211,153,.05)',
-      border: `1px solid ${recColor}33`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.75rem' }}>
-        <SectionLabel>💰 Budget Analysis</SectionLabel>
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">💰 Budget Analysis</div>
         {recommendation && <SentimentBadge value={recommendation} />}
       </div>
 
       {recommendation_reason && (
-        <p style={{ fontSize: '.82rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, marginBottom: '.75rem' }}>
+        <p className="alert-item alert-info" style={{ margin: '0' }}>
           {recommendation_reason}
         </p>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem .75rem', fontSize: '.78rem' }}>
+      <div className="stat-grid">
         {account_balance != null && (
-          <Stat label="Account Balance" value={`₹${Number(account_balance).toLocaleString('en-IN')}`} />
+          <div className="stat-item">
+            <span className="stat-label">Balance</span>
+            <span className="stat-value">₹{Number(account_balance).toLocaleString('en-IN')}</span>
+          </div>
         )}
         {purchase_amount != null && purchase_amount > 0 && (
-          <Stat label="Purchase Amount" value={`₹${Number(purchase_amount).toLocaleString('en-IN')}`} />
-        )}
-        {remaining_balance != null && (
-          <Stat label="After Purchase" value={`₹${Number(remaining_balance).toLocaleString('en-IN')}`}
-            color={remaining_balance >= 0 ? '#34d399' : '#f87171'} />
+          <div className="stat-item">
+            <span className="stat-label">Item Cost</span>
+            <span className="stat-value">₹{Number(purchase_amount).toLocaleString('en-IN')}</span>
+          </div>
         )}
         {monthly_budget != null && (
-          <Stat label="Monthly Budget" value={`₹${Number(monthly_budget).toLocaleString('en-IN')}`} />
-        )}
-        {monthly_spent_so_far != null && (
-          <Stat label="Spent This Month" value={`₹${Number(monthly_spent_so_far).toLocaleString('en-IN')}`} />
+          <div className="stat-item">
+            <span className="stat-label">Mo. Budget</span>
+            <span className="stat-value">₹{Number(monthly_budget).toLocaleString('en-IN')}</span>
+          </div>
         )}
         {remaining_monthly_budget != null && (
-          <Stat label="Budget Remaining" value={`₹${Number(remaining_monthly_budget).toLocaleString('en-IN')}`}
-            color={remaining_monthly_budget > 0 ? '#34d399' : '#f87171'} />
+          <div className="stat-item">
+            <span className="stat-label">Remaining</span>
+            <span className="stat-value" style={{ color: remaining_monthly_budget > 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
+              ₹{Number(remaining_monthly_budget).toLocaleString('en-IN')}
+            </span>
+          </div>
         )}
       </div>
 
       {budget_health_score != null && (
-        <div style={{ marginTop: '.6rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '.2rem' }}>
-            <span style={{ fontSize: '.68rem', color: 'var(--color-text-muted)' }}>Budget Health</span>
-          </div>
-          <ScoreBar value={budget_health_score} color={budget_health_score > 60 ? '#34d399' : budget_health_score > 30 ? '#fbbf24' : '#f87171'} />
+        <div style={{ marginTop: '0.25rem' }}>
+          <div className="stat-label" style={{ marginBottom: '0.25rem' }}>Health Score</div>
+          <ScoreBar value={budget_health_score} color={budget_health_score > 60 ? 'var(--color-success)' : budget_health_score > 30 ? 'var(--color-warning)' : 'var(--color-danger)'} />
         </div>
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value, color }) {
-  return (
-    <div>
-      <div style={{ color: 'var(--color-text-muted)', fontSize: '.65rem', marginBottom: '.1rem' }}>{label}</div>
-      <div style={{ fontWeight: 600, color: color ?? 'var(--color-text-primary)', fontSize: '.82rem' }}>{value}</div>
     </div>
   )
 }
@@ -147,59 +106,42 @@ function Stat({ label, value, color }) {
 
 function FraudPanel({ fraud }) {
   if (!fraud) return null
-  const { risk_level, risk_score, reason, flags = [], z_score, stats } = fraud
+  const { risk_level, risk_score, reason, flags = [] } = fraud
 
-  const riskColor = risk_level === 'low' ? '#34d399'
-    : risk_level === 'medium' ? '#fbbf24'
-    : risk_level === 'high' ? '#f87171' : '#94a3b8'
+  const riskColor = risk_level === 'low' ? 'var(--color-success)'
+    : risk_level === 'medium' ? 'var(--color-warning)'
+    : risk_level === 'high' ? 'var(--color-danger)' : 'var(--color-text-muted)'
 
   return (
-    <div style={{
-      padding: '1rem', borderRadius: '10px',
-      background: 'rgba(248,113,113,.04)',
-      border: `1px solid ${riskColor}33`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.75rem' }}>
-        <SectionLabel>🚨 Fraud Risk Analysis</SectionLabel>
+    <div className="card" style={{ borderColor: risk_level === 'high' ? 'rgba(248,113,113,0.3)' : undefined }}>
+      <div className="card-header">
+        <div className="card-title">🚨 Fraud Risk</div>
         {risk_level && <SentimentBadge value={risk_level} />}
       </div>
 
       {risk_score != null && risk_score >= 0 && (
-        <div style={{ marginBottom: '.6rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '.2rem' }}>
-            <span style={{ fontSize: '.68rem', color: 'var(--color-text-muted)' }}>Risk Score</span>
-            <span style={{ fontSize: '.68rem', color: riskColor }}>{risk_score}/100</span>
+        <div>
+          <div className="stat-label" style={{ marginBottom: '0.25rem', display: 'flex', justifyContent: 'space-between' }}>
+            <span>Risk Score</span>
+            <span style={{ color: riskColor }}>{risk_score}/100</span>
           </div>
           <ScoreBar value={risk_score} color={riskColor} />
         </div>
       )}
 
       {reason && (
-        <p style={{ fontSize: '.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, marginBottom: '.5rem' }}>
+        <p className={`alert-item ${risk_level === 'high' ? 'alert-critical' : 'alert-warning'}`} style={{ margin: '0' }}>
           {reason}
         </p>
       )}
 
       {flags.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem', marginTop: '.3rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
           {flags.map((f, i) => (
-            <span key={i} style={{
-              fontSize: '.65rem', padding: '.15rem .45rem', borderRadius: '4px',
-              background: 'rgba(248,113,113,.12)', border: '1px solid rgba(248,113,113,.25)',
-              color: '#f87171',
-            }}>
+            <span key={i} className="badge badge-danger" style={{ fontSize: '0.6rem' }}>
               {f.replace(/_/g, ' ')}
             </span>
           ))}
-        </div>
-      )}
-
-      {z_score != null && z_score > 0 && (
-        <div style={{ marginTop: '.5rem', fontSize: '.72rem', color: 'var(--color-text-muted)' }}>
-          Z-Score: <span style={{ color: riskColor, fontFamily: 'var(--font-mono)' }}>{z_score}</span>
-          {stats && (
-            <> | Hist. Avg: ₹{Number(stats.historical_mean ?? 0).toLocaleString('en-IN')}</>
-          )}
         </div>
       )}
     </div>
@@ -212,37 +154,32 @@ function CompliancePanel({ compliance }) {
   if (!compliance) return null
   const { is_allowed, violations = [], references = [] } = compliance
 
-  const riskColor = is_allowed ? '#34d399' : '#f87171'
-
   return (
-    <div style={{
-      padding: '1rem', borderRadius: '10px',
-      background: is_allowed ? 'rgba(52,211,153,.04)' : 'rgba(248,113,113,.04)',
-      border: `1px solid ${riskColor}33`,
-      gridColumn: '1 / -1'
+    <div className="card" style={{
+      borderColor: is_allowed ? 'rgba(52,211,153,0.2)' : 'rgba(248,113,113,0.3)',
+      background: is_allowed ? 'rgba(52,211,153,0.02)' : 'rgba(248,113,113,0.04)'
     }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.75rem' }}>
-        <SectionLabel>🛡️ Compliance & Safety</SectionLabel>
-        <span style={{ fontSize: '.7rem', fontWeight: 600, color: riskColor, padding: '.15rem .45rem', borderRadius: '4px', background: `${riskColor}15` }}>
-          {is_allowed ? '✅ ALLOWED' : '❌ POLICY VIOLATION'}
+      <div className="card-header">
+        <div className="card-title">🛡️ Compliance Check</div>
+        <span className={`badge ${is_allowed ? 'badge-success' : 'badge-danger'}`}>
+          {is_allowed ? '✅ PASS' : '❌ FAIL'}
         </span>
       </div>
 
       {!is_allowed && violations.length > 0 && (
-        <ul style={{ fontSize: '.8rem', color: '#f87171', paddingLeft: '1.2rem', marginBottom: '1rem' }}>
-          {violations.map((v, i) => <li key={i}>{v}</li>)}
+        <ul style={{ fontSize: '0.78rem', color: 'var(--color-danger)', paddingLeft: '1.2rem', margin: 0 }}>
+          {violations.map((v, i) => <li key={i} style={{ marginBottom: '0.2rem' }}>{v}</li>)}
         </ul>
       )}
 
       {references.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
-          <div style={{ fontSize: '.68rem', color: 'var(--color-text-muted)' }}>Citations</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.25rem' }}>
           {references.map((ref, i) => (
-            <div key={i} style={{ padding: '.5rem', background: 'rgba(255,255,255,.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,.05)' }}>
-              <div style={{ fontSize: '.68rem', fontWeight: 600, color: 'var(--color-accent-1)', marginBottom: '.2rem' }}>
+            <div key={i} style={{ padding: '0.6rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--color-info)', marginBottom: '0.25rem' }}>
                 📄 {ref.source}
               </div>
-              <div style={{ fontSize: '.75rem', fontStyle: 'italic', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
                 "{ref.excerpt}"
               </div>
             </div>
@@ -253,82 +190,10 @@ function CompliancePanel({ compliance }) {
   )
 }
 
-// ── Product Card ─────────────────────────────────────────────────────────────
-
-function ProductCard({ item, index }) {
-  const ratingColor = item.rating?.toUpperCase().includes('BUY') ? '#34d399'
-    : item.rating?.toUpperCase().includes('SELL') ? '#f87171' : '#fbbf24'
-  return (
-    <div style={{
-      padding: '.65rem .85rem',
-      background: 'rgba(99,102,241,.06)',
-      border: '1px solid rgba(99,102,241,.15)',
-      borderRadius: '8px',
-      display: 'grid', gridTemplateColumns: '1fr auto', gap: '.25rem .5rem',
-    }}>
-      <span style={{ fontWeight: 600, fontSize: '.85rem', color: 'var(--color-text-primary)' }}>
-        {index + 1}. {item.name}
-      </span>
-      {item.rating && (
-        <span style={{ fontSize: '.72rem', fontWeight: 700, color: ratingColor }}>{item.rating}</span>
-      )}
-      {item.price && item.price !== 'N/A' && (
-        <span style={{ fontSize: '.78rem', color: 'var(--color-text-secondary)', gridColumn: '1' }}>
-          {item.price}
-        </span>
-      )}
-      {item.source && (
-        <a href={item.source} target="_blank" rel="noopener noreferrer"
-          style={{
-            fontSize: '.68rem', color: 'var(--color-accent-2)',
-            textDecoration: 'none', gridColumn: '1 / -1',
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-          {item.source}
-        </a>
-      )}
-    </div>
-  )
-}
-
-// ── Data Quality Badge ───────────────────────────────────────────────────────
-
-function DataQualityBar({ quality }) {
-  if (!quality) return null
-  const { agents_succeeded = [], agents_failed = [], confidence } = quality
-  const pct = Math.round((confidence ?? 0) * 100)
-  const color = pct >= 80 ? '#34d399' : pct >= 50 ? '#fbbf24' : '#f87171'
-
-  return (
-    <div style={{
-      padding: '.6rem .85rem', borderRadius: '8px',
-      background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)',
-      display: 'flex', alignItems: 'center', gap: '.75rem', flexWrap: 'wrap',
-    }}>
-      <span style={{ fontSize: '.68rem', color: 'var(--color-text-muted)' }}>Data confidence:</span>
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '.78rem', color, fontWeight: 700 }}>{pct}%</span>
-      <div style={{ flex: 1, minWidth: '80px' }}>
-        <ScoreBar value={pct} color={color} />
-      </div>
-      {agents_succeeded.length > 0 && (
-        <span style={{ fontSize: '.65rem', color: '#34d399' }}>
-          ✓ {agents_succeeded.join(', ')}
-        </span>
-      )}
-      {agents_failed.length > 0 && (
-        <span style={{ fontSize: '.65rem', color: '#f87171' }}>
-          ✗ {agents_failed.join(', ')}
-        </span>
-      )}
-    </div>
-  )
-}
-
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Main UI Export ───────────────────────────────────────────────────────────
 
 export function StructuredResult({ data }) {
   const [showProducts, setShowProducts] = useState(true)
-
   if (!data) return null
 
   const {
@@ -338,143 +203,83 @@ export function StructuredResult({ data }) {
     fraud,
     compliance,
     explanation,
-    data_quality,
-    method_used,
-    // Legacy fields from Phase 1 (still work)
+    personalized_explanation,
     products,
-    reason,
-    sentiment,
-    confidence,
-    sources_used = [],
+    reason
   } = data
 
-  // Normalise: prefer Phase 2 fields, fall back to Phase 1
   const productList = options.length > 0 ? options : (products ?? [])
-  const summaryText = explanation || reason
+  const genericText = explanation || reason
 
   return (
-    <div style={{
-      marginTop: '1.25rem',
-      display: 'flex', flexDirection: 'column', gap: '.85rem',
-      animation: 'fadeUp .35s ease',
-    }}>
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', flexWrap: 'wrap' }}>
-        <span style={{ fontWeight: 700, fontSize: '.95rem', color: '#34d399' }}>
-          📊 FinVerse Analysis
-        </span>
-        {method_used && (
-          <span style={{ 
-            fontSize: '.65rem', fontWeight: 600, padding: '.15rem .45rem', 
-            borderRadius: '4px', background: 'rgba(99,102,241,.15)', 
-            color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '.05em' 
-          }}>
-            {method_used === 'tavily' ? '⚡ Tavily API' : '🌐 Deep Browser'}
-          </span>
-        )}
-        {sentiment && <SentimentBadge value={sentiment} />}
-        {(fraud?.risk_level) && (
-          <span style={{ fontSize: '.72rem', color: 'var(--color-text-muted)' }}>
-            Fraud: <span style={{
-              color: fraud.risk_level === 'low' ? '#34d399'
-                : fraud.risk_level === 'high' ? '#f87171' : '#fbbf24',
-              fontWeight: 600,
-            }}>
-              {fraud.risk_level?.toUpperCase()}
-            </span>
-          </span>
-        )}
-      </div>
-
-      {/* ── Data quality ───────────────────────────────────────────────── */}
-      {data_quality && <DataQualityBar quality={data_quality} />}
-
-      {/* ── Best choice highlight ──────────────────────────────────────── */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2rem' }}>
+      
+      {/* ── Best Choice ──────────────────────────────────────────────────── */}
       {best_choice && (
-        <div style={{
-          padding: '.75rem 1rem',
-          background: 'rgba(251,191,36,.06)',
-          border: '1px solid rgba(251,191,36,.2)',
-          borderRadius: '8px',
-        }}>
-          <SectionLabel>⭐ Top Recommendation</SectionLabel>
-          <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: '.9rem' }}>
+        <div className="best-choice-card">
+          <div className="card-title" style={{ color: 'var(--color-warning)' }}>Top Recommendation</div>
+          <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', fontSize: '0.95rem', marginTop: '0.2rem' }}>
             {best_choice}
           </div>
         </div>
       )}
 
-      {/* ── Budget + Fraud + Compliance Grid ───────────────────────────── */}
-      {(budget || fraud || compliance) && (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: budget && fraud ? '1fr 1fr' : '1fr',
-          gap: '.75rem',
-        }}>
-          {budget && <BudgetPanel budget={budget} />}
-          {fraud && <FraudPanel fraud={fraud} />}
-          {compliance && <CompliancePanel compliance={compliance} />}
+      {/* ── Explanations ─────────────────────────────────────────────────── */}
+      {personalized_explanation && (
+        <div className="personalized-card">
+          <div className="personalized-label">✨ Personalized Advice</div>
+          <div className="explanation-text">{personalized_explanation}</div>
         </div>
       )}
 
-      {/* ── AI Explanation ─────────────────────────────────────────────── */}
-      {summaryText && (
-        <div>
-          <SectionLabel>🧠 AI Explanation</SectionLabel>
-          <p style={{
-            fontSize: '.87rem', color: 'var(--color-text-secondary)',
-            lineHeight: 1.65, margin: 0,
-          }}>
-            {summaryText}
-          </p>
+      {!personalized_explanation && genericText && (
+        <div className="explanation-card">
+          <div className="card-title" style={{ marginBottom: '0.5rem' }}>AI Explanation</div>
+          <div className="explanation-text">{genericText}</div>
         </div>
       )}
 
-      {/* ── Product options ────────────────────────────────────────────── */}
+      {/* ── Sub-panels ───────────────────────────────────────────────────── */}
+      {budget && <BudgetPanel budget={budget} />}
+      {fraud && <FraudPanel fraud={fraud} />}
+      {compliance && <CompliancePanel compliance={compliance} />}
+
+      {/* ── Options / Products ───────────────────────────────────────────── */}
       {productList.length > 0 && (
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.5rem' }}>
-            <SectionLabel>📦 Options Found ({productList.length})</SectionLabel>
-            <button
-              onClick={() => setShowProducts(p => !p)}
-              style={{
-                marginLeft: 'auto', fontSize: '.65rem', background: 'transparent',
-                border: '1px solid rgba(255,255,255,.12)', borderRadius: '4px',
-                color: 'var(--color-text-muted)', padding: '.1rem .4rem',
-                cursor: 'pointer',
-              }}
-            >
+        <div className="card" style={{ padding: '0.75rem' }}>
+          <div className="card-header" style={{ marginBottom: showProducts ? '0.5rem' : '0' }}>
+            <div className="card-title">📦 Options Found ({productList.length})</div>
+            <button className="clear-btn" onClick={() => setShowProducts(!showProducts)} style={{ padding: '0.15rem 0.4rem', fontSize: '0.6rem' }}>
               {showProducts ? 'Hide' : 'Show'}
             </button>
           </div>
+          
           {showProducts && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '.35rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {productList.map((item, i) => (
-                <ProductCard key={i} item={item} index={i} />
+                <div key={i} className="product-item">
+                  <span style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--color-text-primary)' }}>
+                    {i + 1}. {item.name}
+                  </span>
+                  {item.price && item.price !== 'N/A' && (
+                    <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+                      {item.price}
+                    </span>
+                  )}
+                  {item.source && (
+                    <a href={item.source} target="_blank" rel="noopener noreferrer"
+                      style={{
+                        fontSize: '0.65rem', color: 'var(--color-accent-2)',
+                        textDecoration: 'none', gridColumn: '1 / -1',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      }}>
+                      {item.source}
+                    </a>
+                  )}
+                </div>
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* ── Sources (legacy Phase 1 support) ───────────────────────────── */}
-      {sources_used.length > 0 && (
-        <div>
-          <SectionLabel>🔗 Sources</SectionLabel>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '.2rem' }}>
-            {sources_used.slice(0, 5).map((url, i) => (
-              <li key={i}>
-                <a href={url} target="_blank" rel="noopener noreferrer"
-                  style={{
-                    fontSize: '.72rem', color: 'var(--color-accent-2)',
-                    textDecoration: 'none', display: 'block',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                  {url}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
     </div>

@@ -33,22 +33,22 @@ from core.logger import get_logger
 logger = get_logger(__name__, log_dir=settings.LOG_DIR)
 
 
-# ── Lifespan ───────────────────────────────────────────────────────────────
+# -- Lifespan ---------------------------------------------------------------
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown logic."""
-    logger.info("═" * 60)
-    logger.info("  %s v%s  — starting up", settings.APP_NAME, settings.APP_VERSION)
-    logger.info("═" * 60)
+    logger.info("-" * 60)
+    logger.info("  %s v%s  - starting up", settings.APP_NAME, settings.APP_VERSION)
+    logger.info("-" * 60)
 
     _ensure_data_files()
 
     yield  # ← app is running
 
-    logger.info("═" * 60)
-    logger.info("  %s — shutting down", settings.APP_NAME)
-    logger.info("═" * 60)
+    logger.info("-" * 60)
+    logger.info("  %s - shutting down", settings.APP_NAME)
+    logger.info("-" * 60)
 
 
 def _ensure_data_files() -> None:

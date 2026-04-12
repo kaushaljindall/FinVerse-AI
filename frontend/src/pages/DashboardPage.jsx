@@ -1,14 +1,16 @@
 /**
- * pages/DashboardPage.jsx
+ * pages/DashboardPage.jsx  —  Phase 5
  *
- * Main dashboard page. Composes the query input and stream log panels.
- * This exists as a separate page so routing can be added cleanly in Phase 1.
+ * 3-panel layout:
+ *   LEFT:  query input + agent pipeline steps + live stream log
+ *   RIGHT: tabbed sidebar — Decision / Behavior / Proactive
  */
 
 import React from 'react'
 import { QueryInput } from '../components/QueryInput'
+import { AgentPipeline } from '../components/AgentPipeline'
 import { StreamLog } from '../components/StreamLog'
-import { Sidebar } from '../components/Sidebar'
+import { DecisionSidebar } from '../components/DecisionSidebar'
 import { useStreamStore } from '../store/streamStore'
 
 export function DashboardPage({ sendQuery }) {
@@ -16,23 +18,42 @@ export function DashboardPage({ sendQuery }) {
 
   return (
     <div className="workspace">
-      {/* ── Left: Query + Log ─────────────────────────────────────── */}
-      <main className="query-panel">
-        {isRunning && <div className="running-strip" role="progressbar" aria-label="Agent running" />}
+      {/* ── LEFT PANEL ─────────────────────────────────────────────── */}
+      <div className="query-panel">
+        {/* Running bar at top */}
+        {isRunning && <div className="running-strip" role="progressbar" aria-label="Agents running" />}
 
-        <span className="panel-title">Query</span>
-        <QueryInput sendQuery={sendQuery} />
-
-        <div className="stream-log-container">
-          <span className="panel-title" style={{ marginBottom: '.5rem' }}>
-            Live Agent Stream
-          </span>
-          <StreamLog />
+        {/* Query input */}
+        <div className="query-area">
+          <QueryInput sendQuery={sendQuery} />
         </div>
-      </main>
 
-      {/* ── Right: Sidebar ────────────────────────────────────────── */}
-      <Sidebar />
+        {/* Stream area: agent pipeline + log */}
+        <div className="stream-area">
+          <AgentPipeline />
+          <div className="stream-log-area">
+            <div className="stream-log-header">
+              <span className="panel-label">Live Agent Stream</span>
+              <ClearButton />
+            </div>
+            <StreamLog />
+          </div>
+        </div>
+      </div>
+
+      {/* ── RIGHT PANEL ────────────────────────────────────────────── */}
+      <DecisionSidebar />
     </div>
+  )
+}
+
+function ClearButton() {
+  const resetRun = useStreamStore((s) => s.resetRun)
+  const events = useStreamStore((s) => s.events)
+  if (events.length === 0) return null
+  return (
+    <button className="clear-btn" onClick={resetRun} title="Clear session">
+      Clear
+    </button>
   )
 }

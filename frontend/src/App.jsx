@@ -1,11 +1,6 @@
 /**
- * App.jsx
- *
- * Root application component.
- * Responsible for:
- *  - Mounting the WebSocket hook (once)
- *  - Rendering the global header
- *  - Rendering the current page (DashboardPage for Phase 0)
+ * App.jsx  —  Phase 5 root component
+ * Clean shell: header + workspace layout
  */
 
 import React from 'react'
@@ -15,18 +10,12 @@ import { DashboardPage } from './pages/DashboardPage'
 
 function ConnectionBadge() {
   const status = useStreamStore((s) => s.status)
-  const isConnecting = status === 'connecting'
-
   return (
-    <div
-      className={`connection-badge ${status}`}
-      role="status"
-      aria-label={`WebSocket: ${status}`}
-    >
-      <span className={`badge-indicator ${isConnecting ? 'pulsing' : ''}`} />
-      {status === 'connected'    && 'Connected'}
+    <div className={`connection-badge ${status}`} role="status" aria-label={`WebSocket: ${status}`}>
+      <span className={`badge-indicator ${status === 'connecting' ? 'pulsing' : ''}`} />
+      {status === 'connected'    && 'Live'}
       {status === 'connecting'   && 'Connecting…'}
-      {status === 'disconnected' && 'Disconnected'}
+      {status === 'disconnected' && 'Offline'}
     </div>
   )
 }
@@ -36,16 +25,16 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* ── Header ───────────────────────────────────────────────── */}
       <header className="app-header">
         <div className="header-brand">
-          <span className="brand-dot" />
-          FinVerse AI
+          <div className="brand-logo">🧠</div>
+          <span className="brand-name">FinVerse AI</span>
+          <span className="brand-version">Phase 5</span>
         </div>
-        <ConnectionBadge />
+        <div className="header-controls">
+          <ConnectionBadge />
+        </div>
       </header>
-
-      {/* ── Page ─────────────────────────────────────────────────── */}
       <DashboardPage sendQuery={sendQuery} />
     </div>
   )

@@ -1,0 +1,3 @@
+@echo off
+echo Starting FinVerse AI Frontend...
+cmd /c "npm run dev"

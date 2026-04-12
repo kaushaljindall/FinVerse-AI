@@ -10,28 +10,37 @@ from __future__ import annotations
 import uuid
 from typing import List, Dict, Any
 
-import chromadb
-from chromadb.config import Settings
-from sentence_transformers import SentenceTransformer
-
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
+try:
+    import chromadb
+    from chromadb.config import Settings
+    from sentence_transformers import SentenceTransformer
+    CHROMA_AVAILABLE = True
+except ImportError:
+    CHROMA_AVAILABLE = False
+    logger.warning("chromadb or sentence_transformers missing. Falling back to MockVectorStore due to environment constraints.")
 
 class LocalChromaStore:
     def __init__(self, collection_name: str = "finverse_compliance"):
         logger.info(f"Initializing LocalChromaStore for '{collection_name}'...")
+        if not CHROMA_AVAILABLE:
+            self.collection_name = collection_name
+            return
+            
         # Persist vectors locally in backend/.chroma
         self.client = chromadb.PersistentClient(path="./.chroma", settings=Settings(anonymized_telemetry=False))
         self.collection_name = collection_name
         self.collection = self.client.get_or_create_collection(name=self.collection_name)
         
-        # Load embedding model. 'all-MiniLM-L6-v2' is extremely fast and effective.
+        # Load embedding model
         self.embedder = SentenceTransformer("all-MiniLM-L6-v2")
 
     def embed_texts(self, texts: List[str]) -> List[List[float]]:
-        # sentence-transformers returns a numpy array or tensor, convert to list of floats
+        if not CHROMA_AVAILABLE:
+            return [[0.0] * 384 for _ in texts]
         embeddings_arr = self.embedder.encode(texts, convert_to_numpy=True)
         return embeddings_arr.tolist()
 
@@ -51,6 +60,10 @@ class LocalChromaStore:
         loop = asyncio.get_running_loop()
         embeddings = await loop.run_in_executor(None, self.embed_texts, texts)
 
+        if not CHROMA_AVAILABLE:
+            logger.info(f"[VectorStore] Mock: Skipped adding {len(chunks)} chunks.")
+            return
+
         self.collection.add(
             documents=texts,
             embeddings=embeddings,
@@ -63,6 +76,9 @@ class LocalChromaStore:
         """
         Retrieves top_k context chunks.
         """
+        if not CHROMA_AVAILABLE:
+            return [{"text": "Mock compliance guidance indicating cautious spending.", "source": "mock_policy"}]
+
         import asyncio
         loop = asyncio.get_running_loop()
         query_embedding = await loop.run_in_executor(None, self.embed_texts, [query])

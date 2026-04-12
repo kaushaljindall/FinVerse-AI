@@ -1,97 +1,114 @@
 /**
- * components/QueryInput.jsx
+ * components/QueryInput.jsx  —  Phase 5
  *
- * Query input form. Sends the query via the WebSocket hook.
- * Disabled while agent is running or not connected.
+ * Multi-line query textarea with:
+ *  - Hint chips for quick queries
+ *  - Keyboard shortcut (Ctrl+Enter / Cmd+Enter)
+ *  - Loading state with animated cancel
  */
 
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useState, useRef, useCallback } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useStreamStore } from '../store/streamStore'
 
-const SUGGESTED_QUERIES = [
-  'Analyse RELIANCE portfolio risk for Q1 2025',
-  'What are the top bearish signals in NIFTY50 this week?',
-  'Summarise TCS earnings and analyst sentiment',
+const HINT_QUERIES = [
+  'Should I buy an iPhone 16 Pro?',
+  'Analyse RELIANCE stock for investment',
+  'Is spending ₹15,000 on travel safe?',
+  'Compare Budget headphones under ₹3000',
 ]
 
 export function QueryInput({ sendQuery }) {
   const [query, setQuery] = useState('')
-  const status = useStreamStore((s) => s.status)
   const isRunning = useStreamStore((s) => s.isRunning)
   const textareaRef = useRef(null)
 
-  const isConnected = status === 'connected'
-  const canSend = isConnected && !isRunning && query.trim().length > 0
+  const canSend = !isRunning && query.trim().length > 3
 
-  const handleSubmit = useCallback((e) => {
-    e.preventDefault()
-    if (!canSend) return
-    const sent = sendQuery(query.trim())
-    if (sent) setQuery('')
-  }, [canSend, query, sendQuery])
+  const handleSubmit = useCallback(
+    (e) => {
+      e?.preventDefault()
+      if (!canSend) return
+      sendQuery(query.trim())
+    },
+    [canSend, query, sendQuery]
+  )
 
-  const handleKeyDown = useCallback((e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmit(e)
-  }, [handleSubmit])
+  const handleKeyDown = useCallback(
+    (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault()
+        handleSubmit()
+      }
+    },
+    [handleSubmit]
+  )
 
-  const usesuggestion = (q) => {
-    setQuery(q)
+  const applyHint = (hint) => {
+    setQuery(hint)
     textareaRef.current?.focus()
   }
 
   return (
-    <form className="query-form" onSubmit={handleSubmit}>
-      <div className="query-input-wrapper">
+    <div className="query-form">
+      <div className="query-input-row">
         <textarea
           ref={textareaRef}
-          id="query-textarea"
+          id="query-input"
           className="query-textarea"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={
-            isConnected
-              ? 'Ask FinVerse AI anything about your portfolio… (Ctrl+Enter to send)'
-              : 'Connecting to FinVerse AI…'
-          }
-          disabled={!isConnected || isRunning}
-          rows={3}
-          aria-label="Query input"
+          placeholder="Ask anything financial… e.g. 'Should I buy an iPhone 15 Pro?'"
+          disabled={isRunning}
+          rows={2}
+          aria-label="Financial query"
         />
+        <motion.button
+          id="send-query-btn"
+          className="send-btn"
+          onClick={handleSubmit}
+          disabled={!canSend}
+          whileTap={{ scale: 0.96 }}
+          title="Ctrl+Enter to submit"
+        >
+          {isRunning ? (
+            <>
+              <span style={{ fontSize: '0.75rem' }}>⏳</span>
+              Running…
+            </>
+          ) : (
+            <>
+              <span style={{ fontSize: '0.85rem' }}>⚡</span>
+              Analyse
+            </>
+          )}
+        </motion.button>
       </div>
 
-      {/* Suggested queries */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.4rem' }}>
-        {SUGGESTED_QUERIES.map((q) => (
-          <button
-            key={q}
-            type="button"
-            onClick={() => usesuggestion(q)}
-            disabled={!isConnected || isRunning}
-            style={{
-              padding: '.3rem .65rem',
-              fontSize: '.73rem',
-              background: 'rgba(99,102,241,.08)',
-              border: '1px solid rgba(99,102,241,.2)',
-              borderRadius: '999px',
-              color: 'var(--color-accent-2)',
-              cursor: 'pointer',
-              transition: 'all .15s ease',
-            }}
+      {/* Hint chips */}
+      <AnimatePresence>
+        {!isRunning && (
+          <motion.div
+            className="query-hints"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
           >
-            {q.length > 35 ? q.slice(0, 35) + '…' : q}
-          </button>
-        ))}
-      </div>
-
-      <button
-        id="send-query-btn"
-        type="submit"
-        className="send-btn"
-        disabled={!canSend}
-      >
-        {isRunning ? 'Running…' : 'Analyse →'}
-      </button>
-    </form>
+            {HINT_QUERIES.map((hint) => (
+              <button
+                key={hint}
+                className="hint-chip"
+                onClick={() => applyHint(hint)}
+                tabIndex={-1}
+              >
+                {hint}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
