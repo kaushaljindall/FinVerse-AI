@@ -22,6 +22,7 @@ from execution.runner import run_pipeline
 from agents.state import AgentState
 from core.config import settings
 from core.logger import get_logger
+from services.user_service import load_user_memory, get_proactive_insights
 from streaming.emitter import StreamEmitter
 from utils.helpers import sanitise_query
 from utils.storage import append_log
@@ -71,6 +72,36 @@ async def handle_query(
     final_state: AgentState = {}  # type: ignore[assignment]
 
     try:
+        # ── Pre-load user memory and stream proactive insights ──────────────
+        await emitter.thinking(
+            "🧠 Loading user profile...",
+            step="user_memory",
+        )
+        try:
+            memory = await load_user_memory(user_id)
+            proactive_alerts = await get_proactive_insights(user_id)
+            bp = memory.get("behavior_patterns", {})
+            await emitter.action(
+                f"📊 Profile loaded | Avg transaction: ₹{bp.get('avg_transaction', 0):,.0f} | "
+                f"Trend: {bp.get('spending_trend', 'stable')} | "
+                f"Alerts: {len(proactive_alerts)}",
+                step="user_memory",
+                data={
+                    "behavior_patterns": bp,
+                    "proactive_alerts": proactive_alerts[:3],
+                },
+            )
+            # Emit proactive alerts immediately so user sees them before analysis
+            if proactive_alerts:
+                for alert in proactive_alerts[:2]:
+                    await emitter.action(
+                        alert["message"],
+                        step="proactive_alert",
+                        data=alert,
+                    )
+        except Exception as mem_exc:
+            logger.warning("[AgentService] Memory pre-load failed (non-fatal): %s", mem_exc)
+
         final_state = await run_pipeline(
             query=query,
             emitter=emitter,
@@ -86,6 +117,7 @@ async def handle_query(
         # Include partial data if some agents failed
         budget = final_state.get("budget", {})
         fraud = final_state.get("fraud", {})
+        behavior = final_state.get("behavior", {})
 
         complete_data = {
             "session_id": session_id,
@@ -101,11 +133,17 @@ async def handle_query(
                     "risk_level": fraud.get("risk_level", "unknown"),
                     "reason": fraud.get("reason", ""),
                 },
+                "behavior": {
+                    "spending_trend": behavior.get("spending_trend", "unknown"),
+                    "anomalies": behavior.get("anomalies", []),
+                    "insights": behavior.get("insights", []),
+                },
+                "personalized_explanation": final_state.get("final_answer", ""),
                 "explanation": final_state.get("final_answer", ""),
             },
             "agent_errors": agent_errors,
             "agents_succeeded": [
-                a for a in ("search", "budget", "fraud", "explanation")
+                a for a in ("search", "budget", "fraud", "behavior", "explanation")
                 if a not in agent_errors
             ],
         }
@@ -131,6 +169,10 @@ async def handle_query(
             "decision": final_state.get("decision"),
             "budget": final_state.get("budget"),
             "fraud": final_state.get("fraud"),
+            "behavior": {
+                "spending_trend": (final_state.get("behavior") or {}).get("spending_trend"),
+                "anomaly_count": len((final_state.get("behavior") or {}).get("anomalies", [])),
+            },
             "agent_errors": final_state.get("agent_errors", {}),
             "error": final_state.get("error"),
             "timestamp": datetime.now(timezone.utc).isoformat(),

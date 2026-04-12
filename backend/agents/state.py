@@ -1,7 +1,7 @@
 """
 agents/state.py
 
-Phase 2 — Expanded AgentState for multi-agent orchestration.
+Phase 5 — Expanded AgentState for multi-agent orchestration with Behavior Intelligence.
 
 All agents read from and write to this shared state object.
 The orchestrator threads it through every LangGraph node.
@@ -45,6 +45,9 @@ class AgentState(TypedDict, total=False):
 
     # ── Compliance Agent output ────────────────────────────────────────────
     compliance: dict[str, Any]    # {is_compliant, policy_violations, ...}
+
+    # ── Behavior Intelligence Agent output ─────────────────────────────────
+    behavior: dict[str, Any]      # {spending_trend, anomalies, insights, proactive_alerts, ...}
 
     # ── Explanation Agent output ───────────────────────────────────────────
     decision: dict[str, Any]      # merged structured output per spec

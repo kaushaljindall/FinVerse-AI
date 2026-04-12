@@ -32,6 +32,7 @@ from agents.nodes.explanation_node import run_explanation_node
 from agents.nodes.fraud_node import run_fraud_node
 from agents.nodes.search_node import run_search_node
 from agents.nodes.compliance_node import run_compliance_node
+from agents.nodes.behavior_node import run_behavior_node
 from agents.state import AgentState
 from core.constants import STEP_ORCHESTRATING
 from core.llm_router import llm_router
@@ -52,17 +53,19 @@ Available agents:
 - "search": Search Intelligence Agent — searches the web for products, prices, news
 - "budget": Budget Agent — analyses user's financial profile and affordability
 - "fraud": Fraud Detection Agent — checks for suspicious transaction patterns
+- "behavior": Behavior Intelligence Agent — tracks user spending patterns and detects anomalies
 
 Rules:
 - Always include "search" if the query involves products, prices, or investment decisions.
 - Always include "budget" if the user might be spending money (buying, investing, subscribing).
 - Always include "fraud" if the user is considering a financial transaction.
+- Always include "behavior" when the user makes or queries a transaction (personalization layer).
 - For pure informational queries (definitions, news), only run "search".
 - Output ONLY valid JSON.
 
 Output schema:
 {
-  "agents": ["search", "budget", "fraud"],
+  "agents": ["search", "budget", "fraud", "behavior"],
   "reasoning": "Brief explanation of why these agents were selected"
 }
 """
@@ -87,7 +90,7 @@ async def _orchestrate_node(state: AgentState, emitter: StreamEmitter) -> AgentS
         step=STEP_ORCHESTRATING,
     )
 
-    agents_to_run: list[str] = ["search", "budget", "fraud"]  # default: all
+    agents_to_run: list[str] = ["search", "budget", "fraud", "behavior"]  # default: all
     plan_reasoning = "Running all agents by default."
 
     try:
@@ -107,7 +110,7 @@ async def _orchestrate_node(state: AgentState, emitter: StreamEmitter) -> AgentS
     except Exception as exc:
         logger.warning("[Orchestrator] Planning LLM failed (%s) — running all agents.", exc)
 
-    agent_icons = {"search": "🔎", "budget": "💰", "fraud": "🚨"}
+    agent_icons = {"search": "🔎", "budget": "💰", "fraud": "🚨", "behavior": "🧠"}
     agent_names = [f"{agent_icons.get(a, '⚡')} {a.capitalize()} Agent" for a in agents_to_run]
 
     await emitter.action(
@@ -188,7 +191,7 @@ def _deep_merge_states(base: AgentState, *updates: AgentState) -> AgentState:
 
     for update in updates:
         # Merge scalar agent outputs (non-None wins)
-        for key in ("processed_data", "search_results", "budget", "fraud"):
+        for key in ("processed_data", "search_results", "budget", "fraud", "behavior"):
             val = update.get(key)
             if val is not None and val != {} and val != []:
                 result[key] = val
@@ -230,6 +233,7 @@ async def _parallel_agents_node(state: AgentState, emitter: StreamEmitter) -> Ag
         "search": run_search_node,
         "budget": run_budget_node,
         "fraud":  run_fraud_node,
+        "behavior": run_behavior_node,
     }
 
     tasks: list[asyncio.Task] = []
@@ -313,23 +317,25 @@ def _build_graph(emitter: StreamEmitter) -> Any:
     async def node_compliance(state: AgentState) -> AgentState:
         return await _compliance_node(state, emitter)
 
+    async def node_behavior(state: AgentState) -> AgentState:
+        return await run_behavior_node(state, emitter)
+
     async def node_explanation(state: AgentState) -> AgentState:
         return await _explanation_node(state, emitter)
 
-    # ── Register nodes ──────────────────────────────────────────────────────
+    # ── Register nodes ───────────────────────────────────────────────
     builder.add_node("orchestrate", node_orchestrate)
     builder.add_node("parallel_agents", node_parallel_agents)
     builder.add_node("compliance", node_compliance)
+    builder.add_node("behavior", node_behavior)
     builder.add_node("explanation", node_explanation)
 
-    # ── Wire edges (linear — execution order enforced) ─────────────────────
+    # ── Wire edges (linear — execution order enforced) ───────────────────────
     builder.set_entry_point("orchestrate")
     builder.add_edge("orchestrate", "parallel_agents")
     builder.add_edge("parallel_agents", "compliance")
-    builder.add_edge("compliance", "explanation")
+    builder.add_edge("compliance", "behavior")
+    builder.add_edge("behavior", "explanation")
     builder.add_edge("explanation", END)
 
     return builder.compile()
-
-
-

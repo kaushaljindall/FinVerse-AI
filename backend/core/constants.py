@@ -26,6 +26,8 @@ STEP_SEARCHING = "searching"
 STEP_PROCESSING = "processing"
 STEP_BUDGET = "budget"
 STEP_FRAUD = "fraud"
+STEP_COMPLIANCE = "compliance"
+STEP_BEHAVIOR = "behavior"
 STEP_EXPLANATION = "explanation"
 STEP_FINAL = "final"
 

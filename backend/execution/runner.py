@@ -41,6 +41,8 @@ async def run_pipeline(
         "processed_data": None,
         "budget": {},
         "fraud": {},
+        "compliance": {},
+        "behavior": {},
         "decision": {},
         "final_answer": None,
         "error": None,

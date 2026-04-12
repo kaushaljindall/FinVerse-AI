@@ -29,12 +29,15 @@ logger = get_logger(__name__)
 # ── System prompt ──────────────────────────────────────────────────────────
 
 _EXPLANATION_SYSTEM = """\
-You are FinVerse AI's senior financial analyst. You have received data from three \
-specialist agents — Search Intelligence, Budget Analysis, and Fraud Detection — \
-and must synthesise them into a clear, actionable final recommendation.
+You are FinVerse AI's senior financial analyst. You have received data from specialist \
+agents — Search Intelligence, Budget Analysis, Fraud Detection, Compliance, and the \
+Behavior Intelligence Agent — and must synthesise them into a clear, actionable, \
+PERSONALISED final recommendation that references the user's actual spending habits.
 
 Rules:
 - Be concise, precise, and grounded in the data provided.
+- ALWAYS reference the user's spending history and behavior patterns when relevant.
+- Example personalization: "You usually spend ₹500–₹800 on food. This ₹2500 purchase is higher than your norm."
 - Do NOT invent facts not present in the data.
 - If an agent's data is missing, explicitly say so.
 - Use plain language a non-technical user can understand.
@@ -65,6 +68,12 @@ Output schema (strictly follow this):
     "violations": [],
     "references": []
   },
+  "behavior": {
+    "spending_trend": "<increasing|stable|decreasing>",
+    "anomalies": [],
+    "insights": []
+  },
+  "personalized_explanation": "<3-5 sentence personalised narrative referencing user habits>",
   "explanation": "<2-4 sentence combined narrative for the user>",
   "method_used": "<tavily | browser>"
 }
@@ -114,6 +123,27 @@ def _build_context(state: AgentState) -> str:
         err = comp.get("error", "unknown") if comp else "not run"
         sections.append(f"[COMPLIANCE AGENT OUTPUT]\nFailed: {err}")
 
+    # Behavior output
+    behavior = state.get("behavior")
+    if behavior and "error" not in behavior:
+        personalization = behavior.get("personalization_context", "")
+        sections.append(
+            "[BEHAVIOR AGENT OUTPUT]\n"
+            + json.dumps({
+                "spending_trend": behavior.get("spending_trend"),
+                "anomalies": behavior.get("anomalies", []),
+                "insights": behavior.get("insights", []),
+                "proactive_alerts": behavior.get("proactive_alerts", []),
+                "monthly_summary": behavior.get("monthly_summary", {}),
+                "category_spending": behavior.get("category_spending", {}),
+            }, indent=2, default=str)
+        )
+        if personalization:
+            sections.append("[USER PERSONALIZATION CONTEXT]\n" + personalization)
+    else:
+        err = behavior.get("error", "unknown") if behavior else "not run"
+        sections.append(f"[BEHAVIOR AGENT OUTPUT]\nFailed: {err}")
+
     # Agent errors
     agent_errors = state.get("agent_errors", {})
     if agent_errors:
@@ -154,6 +184,12 @@ def _identify_agent_status(state: AgentState) -> tuple[list[str], list[str]]:
     else:
         failed.append("compliance")
 
+    bs2 = state.get("behavior", {})
+    if bs2 and "error" not in bs2:
+        succeeded.append("behavior")
+    else:
+        failed.append("behavior")
+
     return succeeded, failed
 
 
@@ -182,11 +218,20 @@ def _fallback_decision(state: AgentState, succeeded: list[str], failed: list[str
             "violations": [],
             "references": []
         }),
-        "explanation": (
+        "behavior": {
+            "spending_trend": (state.get("behavior") or {}).get("spending_trend", "unknown"),
+            "anomalies": (state.get("behavior") or {}).get("anomalies", []),
+            "insights": (state.get("behavior") or {}).get("insights", []),
+        },
+        "personalized_explanation": (
             f"Analysis completed with partial data. "
             f"Agents succeeded: {', '.join(succeeded) or 'none'}. "
             f"Agents failed: {', '.join(failed) or 'none'}. "
             "Please review individual agent outputs above."
+        ),
+        "explanation": (
+            f"Analysis completed with partial data. "
+            f"Agents succeeded: {', '.join(succeeded) or 'none'}. "
         ),
         "method_used": processed.get("method_used", "unknown")
     }
@@ -244,11 +289,12 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
         )
         raw = llm_result.as_json()
 
-        # Merge with real budget/fraud data (LLM might hallucinate numbers)
+        # Merge with real budget/fraud/behavior data
         # Always trust agent numbers over LLM-generated numbers
         budget = state.get("budget", {})
         fraud = state.get("fraud", {})
         processed = state.get("processed_data", {})
+        behavior = state.get("behavior", {})
 
         decision = {
             "options": raw.get("options") or processed.get("products", []),
@@ -262,6 +308,16 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
                 "reason": fraud.get("reason", raw.get("fraud", {}).get("reason", ""))
             },
             "compliance": state.get("compliance", raw.get("compliance", {})),
+            "behavior": {
+                "spending_trend": behavior.get("spending_trend", raw.get("behavior", {}).get("spending_trend", "unknown")),
+                "anomalies": behavior.get("anomalies", raw.get("behavior", {}).get("anomalies", [])),
+                "insights": behavior.get("insights", raw.get("behavior", {}).get("insights", [])),
+            },
+            "personalized_explanation": (
+                raw.get("personalized_explanation")
+                or behavior.get("personalization_context", "")
+                or raw.get("explanation", "")
+            ),
             "explanation": raw.get("explanation", ""),
             "method_used": processed.get("method_used", raw.get("method_used", "tavily")),
         }

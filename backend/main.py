@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes.health import router as health_router
 from api.routes.query import router as query_router
+from api.routes.transactions import router as tx_router
 from api.websocket.stream import router as ws_router
 from api.routers.documents import router as doc_router
 from core.config import settings
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(query_router)
     app.include_router(doc_router)
+    app.include_router(tx_router)       # Transactions + user memory API
     app.include_router(ws_router)   # WebSocket router (no prefix — path defined in router)
 
     return app
