@@ -132,7 +132,7 @@ export function WishlistPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
-              Future Buys ⭐
+              Future Buys
             </h1>
             <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>
               Smart deferred purchases — buy when the timing is right.

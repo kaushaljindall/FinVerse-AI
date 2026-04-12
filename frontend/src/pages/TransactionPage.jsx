@@ -154,7 +154,7 @@ export function TransactionPage() {
     <div className="page-content" style={{ overflowY: 'auto', padding: '2rem' }}>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
-          Transactions 📡
+          Transaction Log
         </h1>
         <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>Log and track your spending. AI detects patterns and spikes automatically.</p>
       </motion.div>
@@ -186,9 +186,8 @@ export function TransactionPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-text-muted)' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem', opacity: 0.4 }}>📡</div>
-          <div style={{ fontWeight: 600, color: '#8899bb' }}>No transactions yet</div>
-          <div style={{ fontSize: '0.8rem', marginTop: '0.35rem' }}>Add one above to start tracking your spending.</div>
+          <div style={{ fontWeight: 600, color: '#8899bb' }}>No transactions recorded</div>
+          <div style={{ fontSize: '0.82rem', marginTop: '0.35rem' }}>Add a manual entry above to begin tracking.</div>
         </div>
       ) : (
         <AnimatePresence>
@@ -209,15 +208,12 @@ export function TransactionPage() {
               >
                 {/* Icon */}
                 <div style={{
-                  width: '36px', height: '36px', borderRadius: '8px', flexShrink: 0,
-                  background: `${CAT_COLORS[tx.category] || '#94a3b8'}15`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem',
+                  width: '36px', height: '36px', borderRadius: '50%', flexShrink: 0,
+                  background: `${CAT_COLORS[tx.category] || '#94a3b8'}20`,
+                  border: `1px solid ${CAT_COLORS[tx.category] || '#94a3b8'}40`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
-                  {{
-                    food: '🍔', travel: '🚗', shopping: '🛍️', entertainment: '🎮',
-                    healthcare: '💊', electronics: '📱', luxury: '💎', stocks: '📈',
-                    crypto: '🪙', subscriptions: '📺', utilities: '⚡', misc: '📦',
-                  }[tx.category] || '💳'}
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: CAT_COLORS[tx.category] || '#94a3b8' }} />
                 </div>
 
                 {/* Details */}
@@ -226,7 +222,7 @@ export function TransactionPage() {
                     {tx.merchant}
                     {isSpike(tx) && (
                       <span style={{ marginLeft: '0.5rem', fontSize: '0.65rem', fontWeight: 700, color: '#f87171', background: 'rgba(248,113,113,0.12)', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>
-                        ⚡ SPIKE
+                        ANOMALY
                       </span>
                     )}
                   </div>

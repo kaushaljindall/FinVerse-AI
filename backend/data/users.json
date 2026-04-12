@@ -350,5 +350,18 @@
       },
       "proactive_alerts": []
     }
+  },
+  {
+    "id": "u_f76761",
+    "username": "kaushallll",
+    "password_hash": "$2b$12$2f67Rxj3QeiJ2sT.ecojiOmeCbK2IkC/J9l0/QrGkG/GrcdwPah9W",
+    "financial_profile": {
+      "monthly_income": 50000.0,
+      "monthly_budget": 25000.0,
+      "monthly_spent": 0.0,
+      "risk_tolerance": "moderate",
+      "city": "surat",
+      "monthly_spend": 25000.0
+    }
   }
 ]

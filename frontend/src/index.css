@@ -62,14 +62,34 @@
   --radius-xl:  24px;
 
   /* Shadows */
-  --shadow-sm:  0 2px 8px rgba(0,0,0,0.4);
-  --shadow-md:  0 4px 24px rgba(0,0,0,0.5);
-  --shadow-glow: 0 0 40px rgba(99,102,241,0.15);
+  --shadow-sm:  0 2px 8px rgba(0,0,0,0.06);
+  --shadow-md:  0 10px 40px rgba(0,0,0,0.05), 0 0 1px rgba(22,163,74,0.1);
+  --shadow-glow: 0 0 40px rgba(22,163,74,0.15);
+
+  /* Gradients */
+  --brand-gradient: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
 
   /* Transitions */
   --transition-fast: 120ms ease;
   --transition-base: 240ms ease;
   --transition-slow: 400ms ease;
+}
+
+@keyframes orb-float {
+  0%   { transform: translate(0, 0) scale(1); }
+  33%  { transform: translate(40px, -60px) scale(1.15); }
+  66%  { transform: translate(-30px, 30px) scale(0.85); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+.floating-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(100px);
+  z-index: 0;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: orb-float 25s infinite ease-in-out;
 }
 
 /* ── Reset ────────────────────────────────────────────────────────────────── */
@@ -926,27 +946,24 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  width: 60px;
-  padding: 0.6rem 0.25rem;
-  border-radius: 14px;
-  text-decoration: none;
+  width: 100%;
+  padding: 0.5rem 0;
   color: var(--color-text-muted);
   transition: all var(--transition-fast);
-  position: relative;
+  cursor: pointer;
 }
 
-.nav-icon { font-size: 1.3rem; }
-.nav-label { font-size: 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
-
 .nav-item:hover {
-  color: var(--color-accent);
-  background: rgba(22,163,74,0.08);
+  color: var(--color-text-primary);
 }
 
 .nav-item.active {
-  color: var(--color-accent-2);
-  background: rgba(22,163,74,0.12);
-  box-shadow: inset 0 0 0 1px rgba(22,163,74,0.1);
+  color: var(--color-accent);
+}
+
+.nav-item.active .active-dot {
+  opacity: 1 !important;
+  transform: scale(1.5);
 }
 
 /* ── Main content area ────────────────────────────────────────────────────── */

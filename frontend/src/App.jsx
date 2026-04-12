@@ -16,6 +16,8 @@ import { ProfileInsightPage } from './pages/ProfileInsightPage'
 import { TransactionPage } from './pages/TransactionPage'
 import { WishlistPage } from './pages/WishlistPage'
 import { AssistantWidget } from './components/AssistantWidget'
+import { motion, AnimatePresence } from 'framer-motion'
+import { LandingPage } from './pages/LandingPage'
 
 function ConnectionBadge() {
   const status = useStreamStore((s) => s.status)
@@ -81,6 +83,7 @@ function AppShell() {
 
 export default function App() {
   const { isAuthenticated, isChecking, checkAuth } = useAuthStore()
+  const [showAuth, setShowAuth] = React.useState(false)
 
   useEffect(() => {
     checkAuth()
@@ -95,7 +98,19 @@ export default function App() {
   }
 
   if (!isAuthenticated) {
-    return <AuthScreen />
+    return (
+      <AnimatePresence mode="wait">
+        {!showAuth ? (
+          <motion.div key="landing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <LandingPage onGetStarted={() => setShowAuth(true)} />
+          </motion.div>
+        ) : (
+          <motion.div key="auth" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <AuthScreen />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    )
   }
 
   return (

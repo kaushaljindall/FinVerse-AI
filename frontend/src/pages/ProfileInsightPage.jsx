@@ -107,9 +107,9 @@ export function ProfileInsightPage() {
   // City cost comparison
   const cityCats = cityData?.categories || {}
   const cityCompare = [
-    { cat: '🏠 Rent', city: cityCats.rent, user: (category_spending?.food || 0) * 0 + (cityCats.rent || 0) },
-    { cat: '🍔 Food', city: cityCats.food, user: category_spending?.food || 0 },
-    { cat: '🚗 Transport', city: cityCats.transport, user: category_spending?.travel || 0 },
+    { cat: 'Housing', city: cityCats.rent, user: (category_spending?.food || 0) * 0 + (cityCats.rent || 0) },
+    { cat: 'Dining', city: cityCats.food, user: category_spending?.food || 0 },
+    { cat: 'Travel', city: cityCats.transport, user: category_spending?.travel || 0 },
   ]
 
   const statusMap = {
@@ -127,7 +127,7 @@ export function ProfileInsightPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
-              Financial Profile 🎯
+              Financial Profile
             </h1>
             <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>
               {cityData?.city_name} · {user?.username} · Live analysis

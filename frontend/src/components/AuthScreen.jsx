@@ -36,92 +36,208 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="app-layout" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ 
+      minHeight: '100vh', 
+      width: '100%', 
+      background: 'white',
+      display: 'flex', 
+      alignItems: 'center', 
+      justifyContent: 'center',
+      padding: '2rem',
+      position: 'relative',
+      overflow: 'hidden'
+    }}>
+      {/* ── Background Orbs ── */}
+      <div className="floating-orb" style={{ width: '600px', height: '600px', background: 'rgba(52, 211, 153, 0.2)', top: '-10%', left: '-5%' }} />
+      <div className="floating-orb" style={{ width: '500px', height: '500px', background: 'rgba(34, 197, 94, 0.15)', bottom: '-10%', right: '-5%', animationDelay: '-5s' }} />
+      <div className="floating-orb" style={{ width: '300px', height: '300px', background: 'rgba(16, 185, 129, 0.1)', top: '40%', right: '10%', animationDelay: '-10s' }} />
+
       <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="auth-container"
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         style={{
-          background: 'rgba(255, 255, 255, 0.9)',
-          backdropFilter: 'blur(16px)',
-          border: '1px solid var(--border-color)',
-          padding: '2rem',
-          borderRadius: '16px',
           width: '100%',
-          maxWidth: '400px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          maxWidth: '440px',
+          background: 'rgba(255, 255, 255, 0.8)',
+          backdropFilter: 'blur(32px)',
+          WebkitBackdropFilter: 'blur(32px)',
+          border: '1px solid rgba(22, 163, 74, 0.12)',
+          borderRadius: '32px',
+          padding: '3rem',
+          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.05), 0 0 1px rgba(22, 163, 74, 0.2)',
           position: 'relative',
-          overflow: 'hidden'
+          zIndex: 10
         }}
       >
-        <div className="brand-glow" style={{ opacity: 0.3, width: '200px', height: '200px', bottom: '-100px', right: '-100px' }} />
-        
-        <h2 style={{ marginBottom: '1.5rem', textAlign: 'center', background: 'linear-gradient(135deg, #16a34a 0%, var(--color-accent-2) 100%)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
-          Welcome to FinVerse
-        </h2>
-        
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.3rem' }}>Username</label>
+        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+          <motion.img 
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            src="/logo.png" 
+            alt="Logo" 
+            style={{ width: '64px', height: '64px', marginBottom: '1.25rem', borderRadius: '16px', boxShadow: '0 10px 20px rgba(34, 197, 94, 0.2)' }} 
+          />
+          <h1 style={{ 
+            fontSize: '1.75rem', 
+            fontWeight: 800, 
+            letterSpacing: '-0.03em',
+            background: 'var(--brand-gradient)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            marginBottom: '0.5rem'
+          }}>
+            {isLogin ? 'Welcome Back' : 'Join FinVerse'}
+          </h1>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+            {isLogin ? 'Enter your details to access your vault.' : 'Start your smart financial journey today.'}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-secondary)', marginLeft: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Username
+            </label>
             <input 
               type="text" 
-              value={username} onChange={e => setUsername(e.target.value)}
-              className="chat-input"
-              style={{ width: '100%', padding: '0.75rem', borderRadius: '8px' }}
-              placeholder="System_Admin"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              placeholder="e.g. Satoshi_99"
               required
+              style={{
+                width: '100%',
+                padding: '1rem 1.25rem',
+                background: 'white',
+                border: '1px solid rgba(22, 163, 74, 0.15)',
+                borderRadius: '14px',
+                fontSize: '0.95rem',
+                color: 'var(--color-text-primary)',
+                outline: 'none',
+                transition: 'all 0.2s',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = 'var(--color-accent)';
+                e.target.style.boxShadow = '0 0 0 4px rgba(22, 163, 74, 0.1)';
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = 'rgba(22, 163, 74, 0.15)';
+                e.target.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)';
+              }}
             />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.3rem' }}>Password</label>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-secondary)', marginLeft: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Password
+            </label>
             <input 
               type="password" 
-              value={password} onChange={e => setPassword(e.target.value)}
-              className="chat-input"
-              style={{ width: '100%', padding: '0.75rem', borderRadius: '8px' }}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
               required
+              style={{
+                width: '100%',
+                padding: '1rem 1.25rem',
+                background: 'white',
+                border: '1px solid rgba(22, 163, 74, 0.15)',
+                borderRadius: '14px',
+                fontSize: '0.95rem',
+                color: 'var(--color-text-primary)',
+                outline: 'none',
+                transition: 'all 0.2s',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = 'var(--color-accent)';
+                e.target.style.boxShadow = '0 0 0 4px rgba(22, 163, 74, 0.1)';
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = 'rgba(22, 163, 74, 0.15)';
+                e.target.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)';
+              }}
             />
           </div>
 
           <AnimatePresence>
             {error && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ color: '#ef4444', fontSize: '0.8rem' }}>
+              <motion.div 
+                initial={{ opacity: 0, height: 0 }} 
+                animate={{ opacity: 1, height: 'auto' }} 
+                exit={{ opacity: 0, height: 0 }}
+                style={{ 
+                  color: '#ef4444', 
+                  fontSize: '0.82rem', 
+                  background: 'rgba(239, 68, 68, 0.05)', 
+                  padding: '0.75rem', 
+                  borderRadius: '10px',
+                  border: '1px solid rgba(239, 68, 68, 0.1)'
+                }}
+              >
                 ⚠️ {error}
               </motion.div>
             )}
           </AnimatePresence>
 
-          <button 
+          <motion.button 
             type="submit" 
             disabled={isLoading}
+            whileHover={{ scale: 1.02, translateY: -2 }}
+            whileTap={{ scale: 0.98 }}
             style={{
-              padding: '0.75rem',
-              borderRadius: '8px',
+              width: '100%',
+              padding: '1.1rem',
+              borderRadius: '16px',
               background: 'var(--brand-gradient)',
               color: 'white',
               border: 'none',
-              fontWeight: 600,
+              fontSize: '1rem',
+              fontWeight: 700,
               cursor: isLoading ? 'not-allowed' : 'pointer',
-              opacity: isLoading ? 0.7 : 1,
-              marginTop: '0.5rem'
+              boxShadow: '0 10px 25px -5px rgba(22, 163, 74, 0.3)',
+              marginTop: '0.5rem',
+              position: 'relative',
+              overflow: 'hidden'
             }}
           >
-            {isLoading ? 'Processing...' : (isLogin ? 'Initialize Session' : 'Create Identity')}
-          </button>
+            {isLoading ? 'Decrypting...' : (isLogin ? 'Sign In' : 'Create Account')}
+            {isLoading && (
+              <motion.div 
+                style={{ position: 'absolute', bottom: 0, left: 0, height: '3px', background: 'rgba(255,255,255,0.4)' }}
+                animate={{ width: ['0%', '100%'] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              />
+            )}
+          </motion.button>
         </form>
 
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: '#94a3b8' }}>
-          {isLogin ? "Don't have an identity?" : "Already part of the system?"}
+        <div style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.88rem', color: 'var(--color-text-muted)' }}>
+          {isLogin ? "New to FinVerse?" : "Already have an account?"}
           <button 
             type="button"
             onClick={() => { setIsLogin(!isLogin); setError(''); }}
-            style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', marginLeft: '0.3rem', fontWeight: 600 }}
+            style={{ 
+              background: 'none', 
+              border: 'none', 
+              color: 'var(--color-accent)', 
+              cursor: 'pointer', 
+              marginLeft: '0.5rem', 
+              fontWeight: 800,
+              textDecoration: 'underline'
+            }}
           >
-            {isLogin ? 'Sign up' : 'Log in'}
+            {isLogin ? 'Sign Up' : 'Log In'}
           </button>
-        </p>
+        </div>
       </motion.div>
+
+      {/* ── Footer Link ── */}
+      <div style={{ position: 'absolute', bottom: '2rem', color: 'var(--color-text-muted)', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.05em' }}>
+        SECURED BY FINVERSE INTELLIGENCE NETWORK
+      </div>
     </div>
   )
 }
