@@ -291,10 +291,10 @@ async def run_explanation_node(state: AgentState, emitter: StreamEmitter) -> Age
 
         # Merge with real budget/fraud/behavior data
         # Always trust agent numbers over LLM-generated numbers
-        budget = state.get("budget", {})
-        fraud = state.get("fraud", {})
-        processed = state.get("processed_data", {})
-        behavior = state.get("behavior", {})
+        budget = state.get("budget") or {}
+        fraud = state.get("fraud") or {}
+        processed = state.get("processed_data") or {}
+        behavior = state.get("behavior") or {}
 
         decision = {
             "options": raw.get("options") or processed.get("products", []),

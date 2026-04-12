@@ -22,6 +22,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from core.logger import get_logger
 from services.agent_service import handle_query
+from services.event_service import manager
 
 logger = get_logger(__name__)
 
@@ -31,20 +32,33 @@ router = APIRouter()
 @router.websocket("/ws/stream")
 async def stream_endpoint(websocket: WebSocket) -> None:
     """
-    Primary WebSocket endpoint for Phase 2.
+    Primary WebSocket endpoint for Phase 2/6.
 
-    Each connection gets a unique session_id. The connection stays alive
-    and accepts multiple sequential queries within a session.
-    Supports user_id routing so the Budget/Fraud agents load the correct profile.
+    Extracted session/user to allow connections to bind to EventService ConnectionManager.
     """
     session_id = str(uuid.uuid4())
+    
+    # Wait for the first message to establish the connection user_id
     await websocket.accept()
-    logger.info(
-        "[WS] Client connected | session=%s | client=%s",
-        session_id, websocket.client,
-    )
-
+    
+    user_id = None
     try:
+        # Wait for the first message to establish the connection user_id
+        raw_auth = await websocket.receive_text()
+        payload = json.loads(raw_auth)
+        user_id = payload.get("user_id")
+        if not user_id:
+            await websocket.send_text(json.dumps({"event": "error", "message": "Missing user_id for authentication"}))
+            await websocket.close()
+            return
+            
+        await manager.connect(websocket, user_id)
+        
+        logger.info(
+            "[WS] Client connected | session=%s | user=%s | client=%s",
+            session_id, user_id, websocket.client,
+        )
+
         while True:
             raw = await websocket.receive_text()
 
@@ -52,41 +66,21 @@ async def stream_endpoint(websocket: WebSocket) -> None:
             try:
                 payload = json.loads(raw)
             except json.JSONDecodeError:
-                await websocket.send_text(
-                    json.dumps({
-                        "event": "error",
-                        "message": "Invalid JSON payload.",
-                        "session_id": session_id,
-                    })
-                )
+                await websocket.send_text(json.dumps({"event": "error", "message": "Invalid JSON", "session_id": session_id}))
                 continue
 
             # ── Heartbeat ping (client-initiated keepalive) ─────────────────
             if payload.get("type") == "ping":
-                await websocket.send_text(
-                    json.dumps({"event": "ping", "message": "pong", "session_id": session_id})
-                )
+                await websocket.send_text(json.dumps({"event": "ping", "message": "pong", "session_id": session_id}))
                 continue
 
             # ── Query message ───────────────────────────────────────────────
             query = payload.get("query", "").strip()
             if not query:
-                await websocket.send_text(
-                    json.dumps({
-                        "event": "error",
-                        "message": "Field 'query' is required.",
-                        "session_id": session_id,
-                    })
-                )
+                await websocket.send_text(json.dumps({"event": "error", "message": "Field 'query' is required.", "session_id": session_id}))
                 continue
 
-            # Accept optional user_id from client (defaults to u_001)
-            user_id: str = payload.get("user_id", "u_001") or "u_001"
-
-            logger.info(
-                "[WS] Query received | session=%s | user=%s | query='%s'",
-                session_id, user_id, query[:80],
-            )
+            logger.info("[WS] Query received | session=%s | user=%s | query='%s'", session_id, user_id, query[:80])
 
             # ── Dispatch to Phase 2 service layer ─────────────────────────
             await handle_query(
@@ -100,7 +94,10 @@ async def stream_endpoint(websocket: WebSocket) -> None:
         logger.info("[WS] Client disconnected | session=%s", session_id)
     except Exception as exc:  # noqa: BLE001
         logger.exception("[WS] Unexpected error | session=%s | %s", session_id, exc)
+    finally:
+        if user_id:
+            await manager.disconnect(websocket, user_id)
         try:
-            await websocket.close(code=1011)
-        except Exception:  # noqa: BLE001
+            await websocket.close()
+        except:
             pass

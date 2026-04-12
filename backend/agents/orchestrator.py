@@ -42,7 +42,7 @@ from streaming.emitter import StreamEmitter
 logger = get_logger(__name__)
 
 # ── Per-agent timeout (seconds) ───────────────────────────────────────────
-AGENT_TIMEOUT = 5.0
+AGENT_TIMEOUT = 30.0
 
 # ── Orchestrator planning prompt ──────────────────────────────────────────
 _ORCHESTRATOR_SYSTEM = """\
@@ -326,16 +326,16 @@ def _build_graph(emitter: StreamEmitter) -> Any:
     # ── Register nodes ───────────────────────────────────────────────
     builder.add_node("orchestrate", node_orchestrate)
     builder.add_node("parallel_agents", node_parallel_agents)
-    builder.add_node("compliance", node_compliance)
-    builder.add_node("behavior", node_behavior)
+    builder.add_node("compliance_stage", node_compliance)
+    builder.add_node("behavior_stage", node_behavior)
     builder.add_node("explanation", node_explanation)
 
     # ── Wire edges (linear — execution order enforced) ───────────────────────
     builder.set_entry_point("orchestrate")
     builder.add_edge("orchestrate", "parallel_agents")
-    builder.add_edge("parallel_agents", "compliance")
-    builder.add_edge("compliance", "behavior")
-    builder.add_edge("behavior", "explanation")
+    builder.add_edge("parallel_agents", "compliance_stage")
+    builder.add_edge("compliance_stage", "behavior_stage")
+    builder.add_edge("behavior_stage", "explanation")
     builder.add_edge("explanation", END)
 
     return builder.compile()

@@ -88,11 +88,32 @@ async def add_transaction_endpoint(body: TransactionRequest) -> TransactionRespo
 
     try:
         tx_payload = body.model_dump(exclude_none=True)
+        
+        from services.event_service import stream_transaction_event, stream_proactive_alert, manager
+        # Pre-stream: New transaction detected
+        await manager.send_personal_message({
+            "event": "action",
+            "agent": "behavior",
+            "message": f"⚡ New transaction detected: {body.merchant} (₹{body.amount})",
+            "is_proactive": True
+        }, body.user_id)
+        
+        await manager.send_personal_message({
+            "event": "thinking",
+            "agent": "behavior",
+            "message": "📊 Analyzing impact...",
+            "is_proactive": True
+        }, body.user_id)
+        
         saved_tx = await add_transaction(body.user_id, tx_payload)
 
         # Fetch updated memory to include in response
         memory = await load_user_memory(body.user_id)
         proactive_alerts = await get_proactive_insights(body.user_id)
+
+        # Stream new alerts
+        for alert in proactive_alerts:
+            await stream_proactive_alert(body.user_id, alert)
 
         bp = memory.get("behavior_patterns", {})
         summary = memory.get("monthly_summary", {})

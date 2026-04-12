@@ -268,5 +268,27 @@
       },
       "proactive_alerts": []
     }
+  },
+  {
+    "id": "u_8983ab",
+    "username": "kaushal",
+    "password_hash": "$2b$12$FN40IQnDLfow62Uc8NliYuHSzrmBRJqk0dwcJ7GweMP7z/VsccVtS",
+    "financial_profile": {
+      "monthly_income": 150000.0,
+      "monthly_budget": 15000.0,
+      "monthly_spent": 0.0,
+      "risk_tolerance": "moderate"
+    }
+  },
+  {
+    "id": "u_19e2a9",
+    "username": "kaushall",
+    "password_hash": "$2b$12$QJ7slc64qjx4vuPegC3YYe.IOVwqRvEhwPVtvM1KCJnYSNMPRbjRW",
+    "financial_profile": {
+      "monthly_income": 52000.0,
+      "monthly_budget": 15000.0,
+      "monthly_spent": 0.0,
+      "risk_tolerance": "moderate"
+    }
   }
 ]

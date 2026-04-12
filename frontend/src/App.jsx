@@ -1,12 +1,21 @@
 /**
- * App.jsx  —  Phase 5 root component
- * Clean shell: header + workspace layout
+ * App.jsx — Phase 7 Root Component
+ * Full multi-page router with NavRail
  */
 
-import React from 'react'
+import React, { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useWebSocket } from './hooks/useWebSocket'
 import { useStreamStore } from './store/streamStore'
+import { useAuthStore } from './store/authStore'
+import { AuthScreen } from './components/AuthScreen'
+import { OnboardingModal } from './components/OnboardingModal'
+import { NavRail } from './components/NavRail'
 import { DashboardPage } from './pages/DashboardPage'
+import { ProfileInsightPage } from './pages/ProfileInsightPage'
+import { AssistantPage } from './pages/AssistantPage'
+import { TransactionPage } from './pages/TransactionPage'
+import { WishlistPage } from './pages/WishlistPage'
 
 function ConnectionBadge() {
   const status = useStreamStore((s) => s.status)
@@ -20,22 +29,78 @@ function ConnectionBadge() {
   )
 }
 
-export default function App() {
-  const { sendQuery } = useWebSocket()
+function AppShell() {
+  const { sendQuery, connect } = useWebSocket()
+  const { isAuthenticated, user, logout } = useAuthStore()
+
+  useEffect(() => {
+    if (isAuthenticated) connect()
+  }, [isAuthenticated, connect])
 
   return (
     <div className="app-shell">
+      <OnboardingModal />
+
+      {/* Top header */}
       <header className="app-header">
         <div className="header-brand">
-          <div className="brand-logo">🧠</div>
           <span className="brand-name">FinVerse AI</span>
-          <span className="brand-version">Phase 5</span>
+          <span className="brand-version">v7</span>
         </div>
         <div className="header-controls">
+          {user && <span style={{ color: '#94a3b8', fontSize: '0.82rem' }}>{user.username}</span>}
           <ConnectionBadge />
+          <button
+            onClick={logout}
+            style={{
+              background: 'rgba(239,68,68,0.08)', color: '#ef4444',
+              border: '1px solid rgba(239,68,68,0.2)', padding: '0.3rem 0.8rem',
+              borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
+            }}
+          >Logout</button>
         </div>
       </header>
-      <DashboardPage sendQuery={sendQuery} />
+
+      {/* Main layout: NavRail + Page */}
+      <div className="main-layout">
+        <NavRail />
+        <main className="main-content">
+          <Routes>
+            <Route path="/"             element={<DashboardPage    sendQuery={sendQuery} />} />
+            <Route path="/profile"      element={<ProfileInsightPage />} />
+            <Route path="/assistant"    element={<AssistantPage />} />
+            <Route path="/transactions" element={<TransactionPage />} />
+            <Route path="/wishlist"     element={<WishlistPage />} />
+            <Route path="*"             element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
     </div>
+  )
+}
+
+export default function App() {
+  const { isAuthenticated, isChecking, checkAuth } = useAuthStore()
+
+  useEffect(() => {
+    checkAuth()
+  }, [checkAuth])
+
+  if (isChecking) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--color-bg)' }}>
+        <div className="thinking-dots"><span /><span /><span /></div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <AuthScreen />
+  }
+
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
   )
 }

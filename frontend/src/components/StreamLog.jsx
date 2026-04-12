@@ -18,6 +18,7 @@ const FRESH_COUNT = 8
 export function StreamLog() {
   const events         = useStreamStore((s) => s.events)
   const isRunning      = useStreamStore((s) => s.isRunning)
+  const activeStep     = useStreamStore((s) => s.activeStep)
   const bottomRef      = useRef(null)
 
   // Auto-scroll
@@ -43,7 +44,6 @@ export function StreamLog() {
   }
 
   const total = visibleEvents.length
-  const activeStep = useStreamStore((s) => s.activeStep)
 
   return (
     <div className="stream-log" role="log" aria-live="polite" aria-label="Agent execution log">

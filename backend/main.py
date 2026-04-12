@@ -25,6 +25,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routes.health import router as health_router
 from api.routes.query import router as query_router
 from api.routes.transactions import router as tx_router
+from api.routes.finance import router as finance_router
+from api.routes.wishlist import router as wishlist_router
 from api.websocket.stream import router as ws_router
 from api.routers.documents import router as doc_router
 from core.config import settings
@@ -89,12 +91,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    from api.routes.auth import router as auth_router
     # ── Routers ────────────────────────────────────────────────────────────
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(query_router)
     app.include_router(doc_router)
-    app.include_router(tx_router)       # Transactions + user memory API
-    app.include_router(ws_router)   # WebSocket router (no prefix — path defined in router)
+    app.include_router(tx_router)           # Transactions + user memory API
+    app.include_router(finance_router)      # City cost, baseline, profile insights
+    app.include_router(wishlist_router)     # Future purchases / wishlist
+    app.include_router(ws_router)           # WebSocket router
 
     return app
 

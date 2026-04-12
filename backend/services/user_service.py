@@ -30,6 +30,7 @@ from typing import Any
 
 from core.config import settings
 from core.logger import get_logger
+from core.auth import get_password_hash, verify_password
 
 logger = get_logger(__name__)
 
@@ -353,6 +354,79 @@ async def get_user_profile(user_id: str) -> dict[str, Any]:
     async with _CACHE_LOCK:
         user = _USER_CACHE.get(user_id, {})
     return user
+
+
+async def create_user(username: str, password_plain: str) -> dict[str, Any] | None:
+    """Create a new user with hashed password."""
+    async with _CACHE_LOCK:
+        users = _read_users()
+        if any(u.get("username") == username for u in users):
+            return None # already exists
+        
+        user_id = f"u_{uuid.uuid4().hex[:6]}"
+        new_user = {
+            "id": user_id,
+            "username": username,
+            "password_hash": get_password_hash(password_plain),
+            "financial_profile": {
+                "monthly_income": 0.0,
+                "monthly_budget": 0.0,
+                "monthly_spent": 0.0,
+                "risk_tolerance": "moderate"
+            }
+        }
+        users.append(new_user)
+        _write_users(users)
+        _USER_CACHE[user_id] = new_user
+        return new_user
+
+
+async def authenticate_user(username: str, password_plain: str) -> dict[str, Any] | None:
+    """Check credentials."""
+    users = _read_users()
+    user = next((u for u in users if u.get("username") == username), None)
+    if not user:
+        return None
+    
+    if verify_password(password_plain, user.get("password_hash", "")):
+        return user
+    return None
+
+
+async def update_user_profile(user_id: str, updates: dict[str, Any]) -> dict[str, Any] | None:
+    """Update profile during onboarding. Accepts any financial_profile field including city."""
+    async with _CACHE_LOCK:
+        users = _read_users()
+        user_idx = next((i for i, u in enumerate(users) if u["id"] == user_id), None)
+        if user_idx is None:
+            return None
+
+        user = users[user_idx]
+        fp = user.setdefault("financial_profile", {})
+
+        # Known top-level profile keys mapped to financial_profile
+        _FP_KEYS = {
+            "monthly_income", "monthly_budget", "monthly_spent",
+            "city", "monthly_spend", "risk_tolerance",
+        }
+        for key, val in updates.items():
+            if key in _FP_KEYS:
+                fp[key] = val
+            elif key in fp:
+                fp[key] = val
+
+        user["financial_profile"] = fp
+        users[user_idx] = user
+        _write_users(users)
+        _USER_CACHE[user_id] = user
+
+        # Rebuild memory so savings/budget calculations use new values
+        user_txs = [t for t in _read_transactions() if t.get("user_id") == user_id]
+        memory = _rebuild_memory(user, user_txs)
+        user["memory"] = memory
+        _USER_CACHE[user_id] = user
+
+        return user
 
 
 async def add_transaction(user_id: str, transaction: dict[str, Any]) -> dict[str, Any]:

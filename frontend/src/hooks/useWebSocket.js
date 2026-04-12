@@ -55,6 +55,12 @@ export function useWebSocket() {
     if (!mountedRef.current) return
     if (wsRef.current?.readyState === WebSocket.OPEN) return
 
+    const finverseToken = localStorage.getItem('finverse_token')
+    if (!finverseToken) {
+      console.warn('[WS] Skipping connection until authenticated.')
+      return
+    }
+
     setStatus('connecting')
     const ws = new WebSocket(WS_URL)
     wsRef.current = ws
@@ -63,6 +69,18 @@ export function useWebSocket() {
       if (!mountedRef.current) return
       retriesRef.current = 0
       setStatus('connected')
+      
+      // Inject auth/user_id right after connecting
+      if (finverseToken) {
+         try {
+             // quick generic decode
+             const payload = JSON.parse(atob(finverseToken.split('.')[1]));
+             if (payload.user_id) {
+                 ws.send(JSON.stringify({ user_id: payload.user_id }));
+             }
+         } catch(e) {}
+      }
+
       startHeartbeat()
     }
 
@@ -91,7 +109,8 @@ export function useWebSocket() {
       setStatus('disconnected')
       setRunning(false)
 
-      if (retriesRef.current < MAX_RETRIES) {
+      const hasNextToken = !!localStorage.getItem('finverse_token')
+      if (hasNextToken && retriesRef.current < MAX_RETRIES) {
         const delay = BASE_DELAY_MS * Math.pow(2, retriesRef.current)
         retriesRef.current += 1
         console.info(`[WS] Reconnecting in ${delay}ms (attempt ${retriesRef.current})…`)
@@ -114,14 +133,13 @@ export function useWebSocket() {
   // ─── Lifecycle ───────────────────────────────────────────────────────────
   useEffect(() => {
     mountedRef.current = true
-    connect()
     return () => {
       mountedRef.current = false
       clearTimeout(reconnectTimerRef.current)
       stopHeartbeat()
       wsRef.current?.close(1000, 'Component unmounted')
     }
-  }, [connect, stopHeartbeat])
+  }, [stopHeartbeat])
 
-  return { sendQuery }
+  return { sendQuery, connect }
 }
