@@ -173,5 +173,16 @@
     "amount": 2500.0,
     "currency": "INR",
     "timestamp": "2026-04-12T06:14:21.719883+00:00"
+  },
+  {
+    "id": "tx_0f41774b",
+    "user_id": "u_b55e91",
+    "type": "purchase",
+    "category": "food",
+    "merchant": "swiigy ",
+    "description": "",
+    "amount": 1200.0,
+    "currency": "INR",
+    "timestamp": "2026-04-12T08:27:23.797966+00:00"
   }
 ]

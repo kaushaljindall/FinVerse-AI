@@ -17,7 +17,7 @@ export function AuthScreen() {
 
     const endpoint = isLogin ? '/auth/login' : '/auth/signup'
     try {
-      const res = await fetch(`http://localhost:8000${endpoint}`, {
+      const res = await fetch(`http://127.0.0.1:8000${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password })
@@ -42,7 +42,7 @@ export function AuthScreen() {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         className="auth-container"
         style={{
-          background: 'rgba(15, 23, 42, 0.7)',
+          background: 'rgba(255, 255, 255, 0.9)',
           backdropFilter: 'blur(16px)',
           border: '1px solid var(--border-color)',
           padding: '2rem',
@@ -56,7 +56,7 @@ export function AuthScreen() {
       >
         <div className="brand-glow" style={{ opacity: 0.3, width: '200px', height: '200px', bottom: '-100px', right: '-100px' }} />
         
-        <h2 style={{ marginBottom: '1.5rem', textAlign: 'center', background: 'var(--brand-gradient)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
+        <h2 style={{ marginBottom: '1.5rem', textAlign: 'center', background: 'linear-gradient(135deg, #16a34a 0%, var(--color-accent-2) 100%)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
           Welcome to FinVerse
         </h2>
         

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useStreamStore } from '../store/streamStore'
 
-const WS_URL = 'ws://localhost:8000/ws/stream'
+const WS_URL = 'ws://127.0.0.1:8000/ws/stream'
 const MAX_RETRIES = 5
 const BASE_DELAY_MS = 1000
 const HEARTBEAT_INTERVAL_MS = 30_000
@@ -53,7 +53,7 @@ export function useWebSocket() {
   // ─── Connect ────────────────────────────────────────────────────────────
   const connect = useCallback(() => {
     if (!mountedRef.current) return
-    if (wsRef.current?.readyState === WebSocket.OPEN) return
+    if (wsRef.current?.readyState === WebSocket.OPEN || wsRef.current?.readyState === WebSocket.CONNECTING) return
 
     const finverseToken = localStorage.getItem('finverse_token')
     if (!finverseToken) {
@@ -73,12 +73,17 @@ export function useWebSocket() {
       // Inject auth/user_id right after connecting
       if (finverseToken) {
          try {
-             // quick generic decode
-             const payload = JSON.parse(atob(finverseToken.split('.')[1]));
+             const base64Url = finverseToken.split('.')[1];
+             const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+             const pad = base64.length % 4;
+             const paddedBase64 = pad ? base64 + '='.repeat(4 - pad) : base64;
+             const payload = JSON.parse(atob(paddedBase64));
              if (payload.user_id) {
                  ws.send(JSON.stringify({ user_id: payload.user_id }));
              }
-         } catch(e) {}
+         } catch(e) {
+             console.error("[WS] Auth parse error:", e);
+         }
       }
 
       startHeartbeat()

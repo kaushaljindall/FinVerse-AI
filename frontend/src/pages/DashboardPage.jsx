@@ -109,7 +109,7 @@ export function DashboardPage() {
     <div className="page-content" style={{ overflowY: 'auto', padding: '2rem' }}>
       {/* Header */}
       <motion.div {...FADE_UP} transition={{ duration: 0.3 }} style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
           Dashboard 📊
         </h1>
         <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>

@@ -11,7 +11,7 @@ import { useStreamStore } from '../store/streamStore'
 const NAV_ITEMS = [
   { to: '/',             icon: '📊', label: 'Dashboard',   id: 'nav-dashboard'   },
   { to: '/profile',      icon: '🧠', label: 'Profile',     id: 'nav-profile'     },
-  { to: '/assistant',    icon: '🤖', label: 'Assistant',   id: 'nav-assistant'   },
+
   { to: '/transactions', icon: '📡', label: 'Transactions',id: 'nav-transactions'},
   { to: '/wishlist',     icon: '⭐', label: 'Future Buys', id: 'nav-wishlist'    },
 ]
@@ -23,7 +23,7 @@ export function NavRail() {
     <nav className="nav-rail" aria-label="Main navigation">
       {/* Brand */}
       <div className="nav-brand">
-        <div className="brand-logo">🧠</div>
+        <img src="/logo.png" alt="FinVerse Logo" className="brand-logo" />
       </div>
 
       {/* Nav items */}

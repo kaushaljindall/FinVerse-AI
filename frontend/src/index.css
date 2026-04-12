@@ -11,49 +11,49 @@
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
   /* Core Palette */
-  --color-bg:           #05080f;
-  --color-surface:      #0a0e1a;
-  --color-surface-2:    #0f1525;
-  --color-surface-3:    #141c30;
-  --color-glass:        rgba(15, 21, 37, 0.85);
+  --color-bg:           #ffffff;
+  --color-surface:      #f0fdf4;
+  --color-surface-2:    #dcfce7;
+  --color-surface-3:    #bbf7d0;
+  --color-glass:        rgba(255, 255, 255, 0.9);
 
   /* Borders */
-  --color-border:       rgba(99, 130, 255, 0.10);
-  --color-border-hover: rgba(99, 130, 255, 0.22);
-  --color-border-glow:  rgba(99, 130, 255, 0.35);
+  --color-border:       #bbf7d0;
+  --color-border-hover: #86efac;
+  --color-border-glow:  rgba(34, 197, 94, 0.25);
 
   /* Brand Accents */
-  --color-accent:       #6366f1;
-  --color-accent-2:     #818cf8;
-  --color-accent-glow:  rgba(99, 102, 241, 0.4);
-  --color-teal:         #22d3ee;
-  --color-teal-glow:    rgba(34, 211, 238, 0.3);
-  --color-violet:       #a78bfa;
-  --color-pink:         #e879f9;
-  --color-orange:       #fb923c;
+  --color-accent:       #16a34a;
+  --color-accent-2:     #22c55e;
+  --color-accent-glow:  rgba(22, 163, 74, 0.3);
+  --color-teal:         #10b981;
+  --color-teal-glow:    rgba(16, 185, 129, 0.3);
+  --color-violet:       #059669;
+  --color-pink:         #047857;
+  --color-orange:       #eab308;
 
   /* Semantic Colors */
-  --color-success:      #34d399;
-  --color-success-bg:   rgba(52, 211, 153, 0.08);
-  --color-warning:      #fbbf24;
-  --color-warning-bg:   rgba(251, 191, 36, 0.08);
-  --color-danger:       #f87171;
-  --color-danger-bg:    rgba(248, 113, 113, 0.08);
-  --color-info:         #60a5fa;
-  --color-info-bg:      rgba(96, 165, 250, 0.08);
+  --color-success:      #16a34a;
+  --color-success-bg:   rgba(22, 163, 74, 0.1);
+  --color-warning:      #eab308;
+  --color-warning-bg:   rgba(234, 179, 8, 0.1);
+  --color-danger:       #ef4444;
+  --color-danger-bg:    rgba(239, 68, 68, 0.1);
+  --color-info:         #3b82f6;
+  --color-info-bg:      rgba(59, 130, 246, 0.1);
 
   /* Event stream colors */
-  --color-thinking:     #a78bfa;
-  --color-action:       #38bdf8;
-  --color-result:       #34d399;
-  --color-error:        #f87171;
-  --color-complete:     #fbbf24;
-  --color-ping:         #374151;
+  --color-thinking:     #16a34a;
+  --color-action:       #3b82f6;
+  --color-result:       #10b981;
+  --color-error:        #ef4444;
+  --color-complete:     #eab308;
+  --color-ping:         #94a3b8;
 
   /* Text */
-  --color-text-primary:   #f0f4ff;
-  --color-text-secondary: #8899bb;
-  --color-text-muted:     #3d4f70;
+  --color-text-primary:   #064e3b;
+  --color-text-secondary: #047857;
+  --color-text-muted:     #64748b;
 
   /* Radius */
   --radius-sm:  6px;
@@ -92,17 +92,21 @@ body {
 /* ── Custom scrollbar ─────────────────────────────────────────────────────── */
 ::-webkit-scrollbar        { width: 4px; }
 ::-webkit-scrollbar-track  { background: transparent; }
-::-webkit-scrollbar-thumb  { background: rgba(99,130,255,0.2); border-radius: 2px; }
+::-webkit-scrollbar-thumb  { background: rgba(34,197,94,0.25); border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-accent); }
 
-/* ── App Shell (base — overridden by Phase 7 multi-page layout below) ─────── */
+/* ── App Shell (base) ─────── */
 .app-shell {
+  display: flex;
+  flex-direction: row;
   height: 100vh;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 80% 50% at 10% -10%, rgba(99,102,241,0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 90% 110%, rgba(34,211,238,0.07) 0%, transparent 60%),
-    var(--color-bg);
+  padding: 1rem;
+  gap: 1rem;
+  background-color: var(--color-bg);
+  background-image: 
+    radial-gradient(ellipse 80% 50% at 10% -10%, rgba(34,197,94,0.15) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 90% 110%, rgba(22,163,74,0.1) 0%, transparent 60%);
 }
 
 /* ── Header ───────────────────────────────────────────────────────────────── */
@@ -111,22 +115,17 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 1.5rem;
-  height: 56px;
+  height: 64px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: transparent;
   position: relative;
   z-index: 50;
   flex-shrink: 0;
+  width: 100%;
 }
 
 .app-header::after {
-  content: '';
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-accent-glow), transparent);
+  display: none;
 }
 
 .header-brand {
@@ -143,16 +142,12 @@ body {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-teal));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
   box-shadow: 0 0 16px var(--color-accent-glow);
+  object-fit: cover;
 }
 
 .brand-name {
-  background: linear-gradient(135deg, #f0f4ff 0%, var(--color-accent-2) 100%);
+  background: linear-gradient(135deg, #16a34a 0%, var(--color-accent-2) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -163,8 +158,8 @@ body {
   font-weight: 600;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: rgba(99,102,241,0.15);
-  border: 1px solid rgba(99,102,241,0.25);
+  background: rgba(22,163,74,0.15);
+  border: 1px solid rgba(22,163,74,0.25);
   color: var(--color-accent-2);
   letter-spacing: 0.05em;
   -webkit-text-fill-color: initial;
@@ -268,7 +263,7 @@ body {
   cursor: default;
   position: relative;
 }
-.pipeline-step.idle { }
+
 .pipeline-step.running {
   color: var(--color-thinking);
   border-color: rgba(167,139,250,0.25);
@@ -880,19 +875,22 @@ body {
    Phase 7 — Multi-Page Layout System
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Override app-shell: header + body row */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Phase 7 — Multi-Page Layout System
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* App shell redefined to ensure flex layout */
 .app-shell {
-  display: grid;
-  grid-template-rows: 56px 1fr;
+  display: flex;
+  flex-direction: row;
   height: 100vh;
   overflow: hidden;
-}
-
-/* Body row: nav rail + main */
-.main-layout {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  overflow: hidden;
+  padding: 1.25rem;
+  gap: 1.25rem;
+  background-color: var(--color-bg);
+  background-image: 
+    radial-gradient(ellipse 80% 50% at 10% -10%, rgba(34,197,94,0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 90% 110%, rgba(22,163,74,0.08) 0%, transparent 60%);
 }
 
 /* ── Nav Rail ─────────────────────────────────────────────────────────────── */
@@ -900,22 +898,25 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.75rem 0;
+  padding: 1rem 0;
   gap: 0.25rem;
   background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+  width: 80px;
+  flex-shrink: 0;
 }
 
 .nav-brand {
   padding: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .nav-items {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.5rem;
   width: 100%;
   align-items: center;
 }
@@ -924,47 +925,50 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
-  width: 56px;
-  padding: 0.55rem 0.25rem;
-  border-radius: var(--radius-md);
+  gap: 0.25rem;
+  width: 60px;
+  padding: 0.6rem 0.25rem;
+  border-radius: 14px;
   text-decoration: none;
   color: var(--color-text-muted);
   transition: all var(--transition-fast);
   position: relative;
 }
 
-.nav-icon { font-size: 1.2rem; }
-.nav-label { font-size: 0.52rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.nav-icon { font-size: 1.3rem; }
+.nav-label { font-size: 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 
 .nav-item:hover {
-  color: var(--color-text-secondary);
-  background: rgba(99,102,241,0.08);
+  color: var(--color-accent);
+  background: rgba(22,163,74,0.08);
 }
 
 .nav-item.active {
   color: var(--color-accent-2);
-  background: rgba(99,102,241,0.14);
-}
-
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 25%; bottom: 25%;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--color-accent);
+  background: rgba(22,163,74,0.12);
+  box-shadow: inset 0 0 0 1px rgba(22,163,74,0.1);
 }
 
 /* ── Main content area ────────────────────────────────────────────────────── */
 .main-content {
-  overflow: hidden;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+  overflow: hidden;
+  position: relative;
+}
+
+.page-wrapper {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
 }
 
 .page-content {
-  flex: 1;
   width: 100%;
   height: 100%;
 }

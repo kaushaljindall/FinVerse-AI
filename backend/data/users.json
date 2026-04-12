@@ -290,5 +290,65 @@
       "monthly_spent": 0.0,
       "risk_tolerance": "moderate"
     }
+  },
+  {
+    "id": "u_b55e91",
+    "username": "bbg",
+    "password_hash": "$2b$12$XFgYC7tpJRN1OhrZB3.w8O9qJMqrhH/KjeGiWk7Q9FlW/IwRkYzfS",
+    "financial_profile": {
+      "monthly_income": 30000.0,
+      "monthly_budget": 15000.0,
+      "monthly_spent": 1200.0,
+      "risk_tolerance": "moderate",
+      "city": "chandigarh",
+      "monthly_spend": 15000.0
+    },
+    "memory": {
+      "user_id": "u_b55e91",
+      "transactions": [
+        {
+          "id": "tx_0f41774b",
+          "user_id": "u_b55e91",
+          "type": "purchase",
+          "category": "food",
+          "merchant": "swiigy ",
+          "description": "",
+          "amount": 1200.0,
+          "currency": "INR",
+          "timestamp": "2026-04-12T08:27:23.797966+00:00"
+        }
+      ],
+      "monthly_summary": {
+        "income": 30000.0,
+        "expenses": 1200.0
+      },
+      "category_spending": {
+        "food": 1200.0,
+        "shopping": 0.0,
+        "travel": 0.0,
+        "electronics": 0.0,
+        "subscriptions": 0.0,
+        "stocks": 0.0,
+        "entertainment": 0.0,
+        "luxury": 0.0,
+        "technology": 0.0,
+        "crypto": 0.0,
+        "healthcare": 0.0,
+        "utilities": 0.0
+      },
+      "behavior_patterns": {
+        "avg_transaction": 1200.0,
+        "frequent_categories": [
+          "food"
+        ],
+        "spending_trend": "stable",
+        "last_computed_at": "2026-04-12T08:27:23.800055+00:00",
+        "total_transactions": 1,
+        "weekly_avg_spend": 1200.0,
+        "largest_transaction": 1200.0,
+        "smallest_transaction": 1200.0
+      },
+      "proactive_alerts": []
+    }
   }
 ]

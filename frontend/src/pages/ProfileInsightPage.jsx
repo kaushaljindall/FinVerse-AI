@@ -14,7 +14,7 @@ import {
 import { useAuthStore } from '../store/authStore'
 import { useFinanceStore } from '../store/financeStore'
 
-const COLORS = ['#6366f1', '#22d3ee', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#e879f9', '#fb923c']
+const COLORS = ['#16a34a', '#10b981', '#fbbf24', '#f87171', '#3b82f6', '#059669', '#047857', '#eab308']
 
 function HealthGauge({ score }) {
   const color = score > 70 ? '#34d399' : score > 40 ? '#fbbf24' : '#f87171'
@@ -126,7 +126,7 @@ export function ProfileInsightPage() {
       <motion.div {...FADE_UP} transition={{ duration: 0.3 }} style={{ marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
               Financial Profile 🎯
             </h1>
             <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>
@@ -145,7 +145,7 @@ export function ProfileInsightPage() {
 
       {/* Stat Cards Row */}
       <div className="insight-stats-row" style={{ marginBottom: '2rem' }}>
-        <StatCard icon="💰" label="Monthly Income" value={fmt(monthly_income)} color="#6366f1" />
+        <StatCard icon="💰" label="Monthly Income" value={fmt(monthly_income)} color="#16a34a" />
         <StatCard icon="💸" label="Monthly Expenses" value={fmt(monthly_expenses)} color={is_overspending ? '#f87171' : '#22d3ee'} sub={is_overspending ? `⚠️ ${overspend_pct}% over limit` : '✅ Within budget'} />
         <StatCard icon="🏦" label="Recommended Savings" value={fmt(savings)} color="#34d399" sub="~20% of income" />
         <StatCard icon="🛡️" label="Safe Spend Limit" value={fmt(safeLimit)} color="#fbbf24" sub={`After city costs + savings`} />
@@ -227,7 +227,7 @@ export function ProfileInsightPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                   <div>
                     <div style={{ fontSize: '0.68rem', color: '#8899bb' }}>City avg</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#6366f1' }}>{fmt(cityAvg)}</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#16a34a' }}>{fmt(cityAvg)}</div>
                   </div>
                   {userSpend > 0 && (
                     <div style={{ textAlign: 'right' }}>
@@ -258,7 +258,7 @@ export function ProfileInsightPage() {
             { label: '3-Month Buffer', target: (baseline?.savings_target_months?.['3_months_emergency'] || 0) },
             { label: '6-Month Buffer', target: (baseline?.savings_target_months?.['6_months_emergency'] || 0) },
           ].map(({ label, target }) => (
-            <div key={label} style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.12)' }}>
+            <div key={label} style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(22,163,74,0.05)', border: '1px solid rgba(22,163,74,0.12)' }}>
               <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</div>
               <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-accent-2)' }}>{fmt(target)}</div>
               <div style={{ fontSize: '0.72rem', color: '#8899bb', marginTop: '0.2rem' }}>

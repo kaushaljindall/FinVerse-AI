@@ -47,14 +47,14 @@ function WishlistItem({ item, onDelete, onStatusChange }) {
       }}
     >
       {/* Icon */}
-      <div style={{ fontSize: '1.5rem', width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(99,102,241,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div style={{ fontSize: '1.5rem', width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(22,163,74,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         ⭐
       </div>
 
       {/* Content */}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'white' }}>{item.item_name}</div>
+          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text-primary)' }}>{item.item_name}</div>
           <span style={{ padding: '0.12rem 0.5rem', borderRadius: '999px', fontSize: '0.63rem', fontWeight: 700, background: sm.bg, color: sm.color }}>
             {sm.label}
           </span>
@@ -131,7 +131,7 @@ export function WishlistPage() {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
               Future Buys ⭐
             </h1>
             <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>
@@ -139,7 +139,7 @@ export function WishlistPage() {
             </p>
           </div>
           {items.length > 0 && (
-            <div style={{ padding: '0.6rem 1.2rem', borderRadius: '10px', background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+            <div style={{ padding: '0.6rem 1.2rem', borderRadius: '10px', background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.2)' }}>
               <div style={{ fontSize: '0.62rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Total Budget Planned</div>
               <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-accent-2)' }}>₹{Number(totalBudget).toLocaleString('en-IN')}</div>
             </div>
@@ -156,7 +156,7 @@ export function WishlistPage() {
             style={{
               padding: '0.3rem 0.9rem', borderRadius: '999px', border: 'none', cursor: 'pointer',
               background: filterStatus === s ? 'var(--color-accent)' : 'rgba(255,255,255,0.05)',
-              color: filterStatus === s ? 'white' : '#8899bb',
+              color: filterStatus === s ? 'var(--color-bg)' : '#8899bb',
               fontSize: '0.75rem', fontWeight: 600, textTransform: 'capitalize',
             }}
           >{s}</button>

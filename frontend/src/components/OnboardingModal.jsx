@@ -98,7 +98,7 @@ export function OnboardingModal() {
   const handleFinish = async () => {
     setIsSubmitting(true)
     try {
-      const res = await fetch('http://localhost:8000/auth/onboard', {
+      const res = await fetch('http://127.0.0.1:8000/auth/onboard', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -140,13 +140,13 @@ export function OnboardingModal() {
           exit={{ opacity: 0, x: -30 }}
           transition={{ duration: 0.25 }}
           style={{
-            background: 'rgba(10, 14, 26, 0.97)',
-            border: '1px solid rgba(99,102,241,0.2)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
             padding: '2.5rem',
             borderRadius: '20px',
             width: '100%',
             maxWidth: '480px',
-            boxShadow: '0 0 80px rgba(99,102,241,0.15), 0 20px 60px rgba(0,0,0,0.6)',
+            boxShadow: '0 0 80px rgba(22,163,74,0.15), 0 20px 40px rgba(0,0,0,0.1)',
           }}
         >
           <ProgressBar step={step} total={3} />
@@ -158,7 +158,7 @@ export function OnboardingModal() {
                 <div style={{ fontSize: '0.7rem', color: 'var(--color-accent-2)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' }}>
                   STEP 1 OF 3 — FINANCIAL ANCHORS
                 </div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'white', marginBottom: '0.5rem' }}>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.5rem' }}>
                   Tell me your finances 💰
                 </h2>
                 <p style={{ color: '#8899bb', fontSize: '0.87rem', lineHeight: 1.6 }}>
@@ -198,7 +198,7 @@ export function OnboardingModal() {
                 <div style={{ fontSize: '0.7rem', color: 'var(--color-accent-2)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' }}>
                   STEP 2 OF 3 — COST OF LIVING
                 </div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'white', marginBottom: '0.5rem' }}>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.5rem' }}>
                   Where do you live? 🌍
                 </h2>
                 <p style={{ color: '#8899bb', fontSize: '0.87rem', lineHeight: 1.6 }}>
@@ -240,7 +240,7 @@ export function OnboardingModal() {
                   STEP 3 OF 3 — YOUR FINANCIAL BASELINE
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
-                  <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'white' }}>Here's your picture 🧠</h2>
+                  <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-text-primary)' }}>Here's your picture 🧠</h2>
                   <HealthBadge status={baseline.status} />
                 </div>
               </div>

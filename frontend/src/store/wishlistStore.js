@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-const API = 'http://localhost:8000'
+const API = 'http://127.0.0.1:8000'
 
 export const useWishlistStore = create((set, get) => ({
   items: [],

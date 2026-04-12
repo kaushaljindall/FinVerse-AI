@@ -13,9 +13,9 @@ import { OnboardingModal } from './components/OnboardingModal'
 import { NavRail } from './components/NavRail'
 import { DashboardPage } from './pages/DashboardPage'
 import { ProfileInsightPage } from './pages/ProfileInsightPage'
-import { AssistantPage } from './pages/AssistantPage'
 import { TransactionPage } from './pages/TransactionPage'
 import { WishlistPage } from './pages/WishlistPage'
+import { AssistantWidget } from './components/AssistantWidget'
 
 function ConnectionBadge() {
   const status = useStreamStore((s) => s.status)
@@ -40,41 +40,41 @@ function AppShell() {
   return (
     <div className="app-shell">
       <OnboardingModal />
+      <AssistantWidget sendQuery={sendQuery} />
 
-      {/* Top header */}
-      <header className="app-header">
-        <div className="header-brand">
-          <span className="brand-name">FinVerse AI</span>
-          <span className="brand-version">v7</span>
-        </div>
-        <div className="header-controls">
-          {user && <span style={{ color: '#94a3b8', fontSize: '0.82rem' }}>{user.username}</span>}
-          <ConnectionBadge />
-          <button
-            onClick={logout}
-            style={{
-              background: 'rgba(239,68,68,0.08)', color: '#ef4444',
-              border: '1px solid rgba(239,68,68,0.2)', padding: '0.3rem 0.8rem',
-              borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
-            }}
-          >Logout</button>
-        </div>
-      </header>
+      <NavRail />
+      
+      <main className="main-content">
+        <header className="app-header">
+          <div className="header-brand">
+            <img src="/logo.png" alt="FinVerse Logo" className="brand-logo" />
+            <span className="brand-name">FinVerse AI</span>
+            <span className="brand-version">v7</span>
+          </div>
+          <div className="header-controls">
+            {user && <span style={{ color: '#94a3b8', fontSize: '0.82rem', fontWeight: 600 }}>{user.username}</span>}
+            <ConnectionBadge />
+            <button
+              onClick={logout}
+              style={{
+                background: 'rgba(239,68,68,0.08)', color: '#ef4444',
+                border: '1px solid rgba(239,68,68,0.2)', padding: '0.35rem 0.85rem',
+                borderRadius: '8px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700,
+              }}
+            >Logout</button>
+          </div>
+        </header>
 
-      {/* Main layout: NavRail + Page */}
-      <div className="main-layout">
-        <NavRail />
-        <main className="main-content">
+        <div className="page-wrapper">
           <Routes>
             <Route path="/"             element={<DashboardPage    sendQuery={sendQuery} />} />
             <Route path="/profile"      element={<ProfileInsightPage />} />
-            <Route path="/assistant"    element={<AssistantPage />} />
             <Route path="/transactions" element={<TransactionPage />} />
             <Route path="/wishlist"     element={<WishlistPage />} />
             <Route path="*"             element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

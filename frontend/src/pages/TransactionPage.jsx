@@ -88,7 +88,7 @@ export function TransactionPage() {
     if (!user?.id) return
     setIsLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/transactions/memory/${user.id}`)
+      const res = await fetch(`http://127.0.0.1:8000/transactions/memory/${user.id}`)
       const data = await res.json()
       // Memory returns behavior but we need raw txs - we'll simulate from memory
       const txs = data.category_spending
@@ -118,7 +118,7 @@ export function TransactionPage() {
   const handleAdd = async (txData) => {
     setIsAdding(true)
     try {
-      const res = await fetch('http://localhost:8000/transactions/add', {
+      const res = await fetch('http://127.0.0.1:8000/transactions/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -153,7 +153,7 @@ export function TransactionPage() {
   return (
     <div className="page-content" style={{ overflowY: 'auto', padding: '2rem' }}>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.25rem' }}>
           Transactions 📡
         </h1>
         <p style={{ color: '#8899bb', fontSize: '0.87rem' }}>Log and track your spending. AI detects patterns and spikes automatically.</p>
